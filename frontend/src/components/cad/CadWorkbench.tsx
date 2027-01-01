@@ -29,6 +29,21 @@ import {
 } from "@/lib/aad/client";
 import type { CadJob, JobSummary, WorkspaceOverview } from "@/lib/aad/types";
 import { taskViewFromStrictDocument, type NemaStrictDocument } from "@/lib/nema/nema";
+import {
+  EMPTY_JOB_FILTER,
+  filterJobs,
+  type JobFilter,
+} from "@/lib/aad/jobFilters";
+import {
+  initialLayerVisibility,
+  toggleLayer,
+  visibleLayers,
+  type LayerVisibilityState,
+  type Point2,
+} from "@/lib/aad/viewControls";
+import { JobFilterBar } from "./JobFilterBar";
+import { SvgLayerCanvas } from "./SvgLayerCanvas";
+import { TraceTimeline } from "./TraceTimeline";
 
 const FLOW_STATES = ["INTAKE", "RECONSTRUCT", "VERIFY", "REVIEW", "APPROVED", "RELEASED"];
 const STATE_LABELS: Record<string, string> = {
@@ -78,8 +93,12 @@ export function CadWorkbench() {
   const [exportResult, setExportResult] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"preview" | "compare" | "nema">("preview");
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<Point2>({ x: 0, y: 0 });
+  const [compareRatio, setCompareRatio] = useState(0.5);
+  const [layerVisibility, setLayerVisibility] = useState<LayerVisibilityState>({});
+  const [svgText, setSvgText] = useState("");
   const [showNemaRaw, setShowNemaRaw] = useState(false);
-  const [kanbanFilter, setKanbanFilter] = useState<string | null>(null);
+  const [jobFilter, setJobFilter] = useState<JobFilter>(EMPTY_JOB_FILTER);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -129,6 +148,38 @@ export function CadWorkbench() {
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     };
   }, []);
+
+  // Reset per-job viewport state when a different drawing is selected.
+  useEffect(() => {
+    setLayerVisibility(initialLayerVisibility(job?.drawing.layers ?? []));
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setCompareRatio(0.5);
+  }, [job?.id]);
+
+  // Fetch the real backend SVG text so layer groups can be attributed and toggled.
+  // Falls back to `job.bundle.svg` from the detail payload when fetch fails.
+  useEffect(() => {
+    if (!job) {
+      setSvgText("");
+      return;
+    }
+    let cancelled = false;
+    setSvgText(job.bundle.svg);
+    (async () => {
+      try {
+        const res = await fetch(jobFileUrl(job.id, "svg"), { cache: "no-store" });
+        if (!res.ok) return;
+        const text = await res.text();
+        if (!cancelled && text.trim().startsWith("<svg")) setSvgText(text);
+      } catch {
+        // Keep the detail payload fallback; the backend-unreachable banner is already shown.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [job]);
 
   const selectJob = useCallback(
     async (id: string) => {
@@ -226,10 +277,42 @@ export function CadWorkbench() {
     }
   }, [job]);
 
-  const filteredSummaries: JobSummary[] = useMemo(() => {
-    const all = workspace?.jobs ?? [];
-    return kanbanFilter ? all.filter((j) => j.lane_name === kanbanFilter) : all;
-  }, [workspace, kanbanFilter]);
+  const allSummaries: JobSummary[] = useMemo(() => workspace?.jobs ?? [], [workspace]);
+  const laneNames = useMemo(
+    () => Array.from(new Set(allSummaries.map((j) => j.lane_name))),
+    [allSummaries],
+  );
+  const filteredSummaries: JobSummary[] = useMemo(
+    () => filterJobs(allSummaries, jobFilter),
+    [allSummaries, jobFilter],
+  );
+  const shownLayerCount = job ? visibleLayers(job.drawing.layers, layerVisibility).length : 0;
+  const originalImageUrl = previewUrl && job && job.filename === file?.name ? previewUrl : null;
+
+  const renderCanvas = (compact = false) =>
+    job ? (
+      <SvgLayerCanvas
+        svg={svgText || job.bundle.svg}
+        layers={job.drawing.layers}
+        visibility={layerVisibility}
+        onToggleLayer={(name) => setLayerVisibility((s) => toggleLayer(s, name))}
+        onShowAllLayers={() => setLayerVisibility(initialLayerVisibility(job.drawing.layers))}
+        zoom={zoom}
+        pan={pan}
+        onZoomChange={setZoom}
+        onPanChange={setPan}
+        onResetView={() => {
+          setZoom(1);
+          setPan({ x: 0, y: 0 });
+        }}
+        compareMode={viewMode === "compare"}
+        originalImageUrl={originalImageUrl}
+        compareRatio={compareRatio}
+        onCompareRatioChange={setCompareRatio}
+        showLayerChips={false}
+        compact={compact}
+      />
+    ) : null;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -433,12 +516,19 @@ export function CadWorkbench() {
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <FileText size={15} /> 图纸任务（{workspace?.jobs.length ?? 0}）
               </h2>
-              {kanbanFilter && (
-                <button onClick={() => setKanbanFilter(null)} className="text-[11px] text-cyan-400 hover:underline">
+              {jobFilter.lane && (
+                <button onClick={() => setJobFilter((f) => ({ ...f, lane: null }))} className="text-[11px] text-cyan-400 hover:underline">
                   清除泳道过滤
                 </button>
               )}
             </div>
+            <JobFilterBar
+              jobs={allSummaries}
+              lanes={laneNames}
+              filter={jobFilter}
+              onChange={setJobFilter}
+              resultCount={filteredSummaries.length}
+            />
             <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
               {filteredSummaries.map((j) => (
                 <button
@@ -495,41 +585,68 @@ export function CadWorkbench() {
                 </button>
               </div>
               {viewMode !== "nema" && job && (
-                <div className="flex items-center gap-1 text-xs text-slate-400">
-                  <button onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} className="px-2 py-1 rounded bg-slate-800">-</button>
-                  <span className="w-14 text-center font-mono">{Math.round(zoom * 100)}%</span>
-                  <button onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} className="px-2 py-1 rounded bg-slate-800">+</button>
-                </div>
+                <span className="text-[11px] text-slate-500 font-mono">
+                  可见图层 {shownLayerCount}/{job.drawing.layers.length} · 缩放 {Math.round(zoom * 100)}%
+                </span>
               )}
             </div>
+
+            {job && viewMode !== "nema" && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-950/70 border border-slate-800 p-2">
+                <span className="text-[10px] text-slate-400 font-medium mr-1 flex items-center gap-1">
+                  <Layers size={12} /> 图层开关（实时隐藏/显示 SVG 图层组）
+                </span>
+                {job.drawing.layers.map((layer) => {
+                  const on = layerVisibility[layer.name] !== false;
+                  return (
+                    <button
+                      key={layer.name}
+                      type="button"
+                      aria-pressed={on}
+                      data-layer-toggle={layer.name}
+                      onClick={() => setLayerVisibility((s) => toggleLayer(s, layer.name))}
+                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] transition ${
+                        on ? "bg-slate-800 border-slate-600 text-slate-100" : "bg-slate-950 border-slate-800 text-slate-600 line-through"
+                      }`}
+                      title={`${layer.label_zh} / ${layer.name} · ACI ${layer.aci_color} · ${layer.line_style}`}
+                    >
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: on ? layer.preview_color : "#475569" }} />
+                      {layer.name}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setLayerVisibility(initialLayerVisibility(job.drawing.layers))}
+                  className="ml-auto text-[10px] text-cyan-400 hover:underline px-1"
+                >
+                  全部显示
+                </button>
+              </div>
+            )}
 
             {!job ? (
               <div className="h-[540px] flex items-center justify-center text-sm text-slate-500 rounded-xl bg-slate-950/50 border border-slate-800">
                 {loading ? "正在加载工作区与图纸..." : "暂无选中图纸（启动后端后自动加载内置示例）"}
               </div>
             ) : viewMode === "preview" ? (
-              <div className="h-[540px] overflow-auto rounded-xl bg-slate-200 p-2">
-                <div style={{ width: `${zoom * 100}%` }} className="[&>svg]:w-full [&>svg]:h-auto mx-auto" dangerouslySetInnerHTML={{ __html: job.bundle.svg }} />
-              </div>
+              renderCanvas()
             ) : viewMode === "compare" ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 h-[540px]">
-                <div className="rounded-xl bg-slate-950 border border-slate-800 p-3 overflow-auto flex flex-col">
-                  <div className="text-xs text-slate-400 mb-2">输入资料：{job.filename}</div>
-                  {previewUrl && (job.filename === file?.name) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={previewUrl} alt="原始手画/设计资料" className="max-w-full rounded bg-white object-contain" />
-                  ) : (
+              originalImageUrl ? (
+                renderCanvas()
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 h-[540px]">
+                  <div className="rounded-xl bg-slate-950 border border-slate-800 p-3 overflow-auto flex flex-col">
+                    <div className="text-xs text-slate-400 mb-2">输入资料：{job.filename}</div>
                     <div className="flex-1 flex flex-col items-center justify-center text-center text-xs text-slate-500 gap-2 p-4">
                       <Sparkles size={28} className="text-cyan-400/60" />
                       <p>历史任务原始资料已归档于后端 sources 目录（SHA-256 溯源记录如下）。</p>
                       <p className="font-mono break-all text-[10px] text-slate-600">{job.drawing.provenance.source_sha256}</p>
                     </div>
-                  )}
+                  </div>
+                  <div className="rounded-xl bg-slate-200 p-2 overflow-auto">{renderCanvas(true)}</div>
                 </div>
-                <div className="rounded-xl bg-slate-200 p-2 overflow-auto">
-                  <div style={{ width: `${zoom * 100}%` }} className="[&>svg]:w-full [&>svg]:h-auto mx-auto" dangerouslySetInnerHTML={{ __html: job.bundle.svg }} />
-                </div>
-              </div>
+              )
             ) : (
               <div className="h-[540px] overflow-auto rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-4">
                 {nemaTaskView && (
@@ -705,6 +822,23 @@ export function CadWorkbench() {
                 />
 
                 <div className="pt-2 border-t border-slate-800 space-y-2">
+                  <div className="rounded-lg bg-slate-950/80 border border-amber-500/30 p-2.5 text-[10px] text-slate-400 space-y-1 leading-relaxed">
+                    <div className="font-semibold text-amber-200 flex items-center gap-1">
+                      <AlertTriangle size={11} /> 导出门禁说明（merge_gate / ACTION_CONFIRM_REQUIRED）
+                    </div>
+                    <div>
+                      <code className="text-cyan-300">merge_gate</code>：项目策略开启（当前 {String(workspace?.policy.merge_gate ?? true)}）时，
+                      生产导出必须先由 project_admin 在 REVIEW 审批进入 APPROVED/RELEASED，且质量校核无 Error 级问题，
+                      否则后端以 <code className="text-rose-300">ACTION_DENIED_BY_MERGE_READINESS</code>（HTTP 409）拒绝。
+                    </div>
+                    <div>
+                      <code className="text-cyan-300">ACTION_CONFIRM_REQUIRED</code>：生产导出映射为 Warning 级 Archive Action，
+                      未勾选下方校审确认时后端拒绝执行（HTTP 409）；草稿包为 Safe 级 Open Action，无需确认。
+                    </div>
+                    <div className="font-mono text-[9px] text-slate-500">
+                      当前状态={job.state} · 质量={job.quality.passed ? "通过" : "未通过"} · 角色={role} · 确认={confirmChecked ? "已勾选" : "未勾选（默认）"}
+                    </div>
+                  </div>
                   <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
                     <input type="checkbox" checked={confirmChecked} onChange={(e) => setConfirmChecked(e.target.checked)} className="accent-cyan-500" />
                     我已校审确认本次生产发布（生产导出必须勾选，否则 Action 拒绝）
@@ -750,16 +884,7 @@ export function CadWorkbench() {
                   )}
                 </div>
 
-                <div className="pt-2 border-t border-slate-800 space-y-1.5">
-                  <div className="text-[11px] text-slate-400 font-medium">流转与协作痕迹（.nema 同步记录）</div>
-                  <div className="max-h-32 overflow-y-auto space-y-1 text-[10px]">
-                    {job.traces.map((t, i) => (
-                      <div key={i} className="text-slate-400 leading-snug">
-                        <span className="text-cyan-400 font-medium">{t.editor}</span>：{t.change}
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <TraceTimeline traces={job.traces} />
               </>
             )}
           </div>
@@ -800,11 +925,11 @@ export function CadWorkbench() {
             <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-3">
               {workspace.lanes.map((lane) => {
                 const laneJobs = (workspace.jobs as JobSummary[]).filter((j) => j.lane_name === lane.name);
-                const activeFilter = kanbanFilter === lane.name;
+                const activeFilter = jobFilter.lane === lane.name;
                 return (
                   <div
                     key={lane.id}
-                    onClick={() => setKanbanFilter(activeFilter ? null : lane.name)}
+                    onClick={() => setJobFilter((f) => ({ ...f, lane: activeFilter ? null : lane.name }))}
                     className={`rounded-xl border p-3 min-h-[120px] cursor-pointer transition ${
                       activeFilter ? "bg-cyan-500/10 border-cyan-500/40" : "bg-slate-950/60 border-slate-800 hover:border-slate-700"
                     }`}
