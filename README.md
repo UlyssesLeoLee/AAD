@@ -27,6 +27,12 @@ AAD（AI Auto Drafting）是一套面向机械二维工程图场景的 **AI 辅�
    - `.nema` 文件即任务：每次任务生成与修订 `.nema` 严格规约文件，前端使用 Star 原生 `taskViewFromStrictDocument` 实时解析 5W1H 与文件元数据，并记录每次审批、返工、导出的协作痕迹。
    - 幂等与审计：`IdempotencyStore` 防止重复导出（24h 内同幂等键直接回放结果 `replayed=true`），`AuditWriter` 记录管线运行、审批、返工和导出成功/失败事件。
    - 断点恢复：任务与原始资料落盘持久化，服务重启后自动重建 Star 工作流实例并恢复至原状态。
+4. **v0.2 工程级增强（MAGOS 5-lane 并行交付，详见 [WBS-AAD-V02.md](docs/WBS-AAD-V02.md)）**
+   - `cad-dimension`：GB/T 尺寸样式、基线/链式/坐标自动标注、极限偏差与 ISO/GB 配合偏差表（H7/g6 等）、形位公差框格（`[⊥|0.02|A]`）、表面粗糙度符号及标注实体合成。
+   - `input-ingest` 增强：离线 SVG 矢量解析（`<line>/<circle>/<rect>/<path>/<polyline>/<polygon>`、viewBox 毫米归一化）、JPEG/WebP/BMP/PNG 离线灰度解码（无需视觉 Key）、DXF `TEXT`/`MTEXT` 尺寸/公差线索提取（仅写入诊断 notes，不伪造几何）。
+   - `quality-check` 增强：自交折线、共线重叠、悬空端点、标题栏必填字段、冲突/过约束与重复尺寸检测；Warning 扣分采用有上限的单调函数，避免草图 CV 噪声压垮整体评分。
+   - `cad-adapters`：CAXA `CAXA.Application` COM/VBS 脚本生成与转义、`CaxaImportPlan` 导入步骤、`PlmPropertyMapper`（`REVIEW→"S"`，`APPROVED/RELEASED→"C"`）与回执 SHA-256 校验；明确声明外部系统依赖边界，不假装已连通。
+   - `/cad` 工作台：安全白名单 SVG 图层画布（不使用 `dangerouslySetInnerHTML`）、图层显隐、缩放/拖拽平移、原图—图纸对比滑块、任务筛选与 `.nema` 协作痕迹时间线，`merge_gate` 与确认护栏可见化。
 
 ---
 
@@ -66,14 +72,18 @@ AAD（AI Auto Drafting）是一套面向机械二维工程图场景的 **AI 辅�
 
 ```text
 crates/
-  domain-cad/    # CAD 领域模型：实体、图层、约束、尺寸、标题栏、BOM、GB/T 图框合成、SVG 渲染
-  cad-engine/    # 图转 CAD 引擎：文件解析、本地 CV、视觉模型接入、几何规整、质量校核、DXF/脚本导出
-  aad-studio/    # 业务编排与交付：Star 项目管理/工作流/RBAC/审计集成、.nema 生成、Axum API、CLI
+  domain-cad/      # CAD 领域模型：实体、图层、约束、尺寸、标题栏、BOM、GB/T 图框合成、SVG 渲染
+  cad-engine/      # 图转 CAD 引擎：DXF/PDF/SVG/栅格/参数化接入、本地 CV、视觉模型、几何规整、质量校核、导出
+  cad-dimension/   # v0.2：GB/T 尺寸样式、公差配合、形位公差与粗糙度标注引擎
+  cad-adapters/    # v0.2：CAXA COM/VBS 与 PLM/PDM 属性映射及回执校验契约
+  aad-studio/      # 业务编排与交付：Star 项目管理/工作流/RBAC/审计集成、.nema 生成、Axum API、CLI
+docs/
+  WBS-AAD-V02.md                       # v0.2 WBS、MAGOS 5-lane 文件互斥规划与收敛方案
 frontend/
   src/app/cad/                         # /cad 工作台页面（根路径 / 自动跳转至此）
   src/app/api/aad/[...path]/route.ts   # 同源代理（转发到 AAD_API_ORIGIN，默认 http://127.0.0.1:8787）
-  src/components/cad/CadWorkbench.tsx  # 三栏 CAD 工作台 + 底部 Star Lane 泳道看板
-  src/lib/aad/                         # TypeScript 类型与 API 客户端
+  src/components/cad/CadWorkbench.tsx  # 三栏 CAD 工作台 + 底部 Star Lane 泳道看板 + 图层画布/过滤/时间线
+  src/lib/aad/                         # TypeScript 类型、API 客户端与视图/过滤纯函数
 ```
 
 ---
@@ -266,13 +276,13 @@ $env:AAD_VISION_MODEL = "glm-4v-flash"
 $env:TMP = "F:/Temp"; $env:TEMP = "F:/Temp"; $env:TMPDIR = "F:/Temp"
 $env:CARGO_TARGET_DIR = "F:/AAD/target"
 
-# Rust：17 个测试全绿（domain-cad 3 + cad-engine 11 + aad-studio 单测 1 + 集成测试 2）
-cargo test --offline -p domain-cad -p cad-engine -p aad-studio
+# Rust：70 个测试全绿（domain-cad 3 + cad-engine 35 + cad-dimension 14 + cad-adapters 15 + aad-studio 3）
+cargo test --offline -p domain-cad -p cad-engine -p cad-dimension -p cad-adapters -p aad-studio
 
-# 前端：类型检查 + 工作台/导航/鉴权/重定向测试
+# 前端：类型检查 + 工作台/导航/鉴权/重定向测试（99 项）
 cd frontend
 npm run typecheck
-npx vitest run src/lib/aad/__tests__/client.test.ts src/lib/auth.test.ts src/lib/__tests__/authCookieAndTargets.test.ts src/lib/nav/registry.integrity.test.ts src/lib/nav/appShellCoverage.test.ts e2e/redirects.spec.ts
+npx vitest run src/lib/aad/__tests__ src/lib/nav src/lib/auth.test.ts src/lib/__tests__/authCookieAndTargets.test.ts e2e/redirects.spec.ts
 ```
 
 ---

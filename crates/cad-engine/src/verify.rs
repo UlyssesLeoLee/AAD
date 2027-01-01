@@ -218,8 +218,12 @@ pub fn verify_drawing(drawing: &CadDrawing) -> QualityReport {
         .filter(|i| i.severity == IssueSeverity::Info)
         .count() as f64;
 
-    // Score blends geometry hygiene and recognition confidence; every issue lowers it monotonically.
-    let hygiene = (1.0 - errors * 0.2 - warnings * 0.06 - infos * 0.01).clamp(0.05, 1.0);
+    // Score blends geometry hygiene and recognition confidence. Error penalty is linear
+    // (each blocking defect matters), while warning/info penalties are strictly monotonic
+    // yet bounded so a noisy hand-drawn CV sketch is not crushed by many minor warnings.
+    let warning_penalty = 0.30 * (1.0 - (-warnings / 6.0).exp());
+    let info_penalty = 0.08 * (1.0 - (-infos / 8.0).exp());
+    let hygiene = (1.0 - errors * 0.2 - warning_penalty - info_penalty).clamp(0.05, 1.0);
     let score = (0.55 * hygiene + 0.45 * drawing.provenance.confidence.clamp(0.0, 1.0)).clamp(0.0, 1.0);
 
     issues.sort_by_key(|i| (severity_rank(i.severity), i.code.clone(), i.entity_index.unwrap_or(usize::MAX)));

@@ -173,5 +173,5 @@ server.err
 
 # AAD local runtime data and generated CAD outputs
 /.aad-data/
-/.aad-demo-data/
+/.aad-demo*/
 /output/
