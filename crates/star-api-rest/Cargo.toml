@@ -1,0 +1,135 @@
+[package]
+# 2026-10-05 (per cargo-deny 实跑): 标记为 private, 使 cargo-deny 的
+# allow-wildcard-paths 生效, 并允许恢复 bans.wildcards = "deny"。
+# 本仓 crate 无 crates.io 发布意图。详见 PHASE-CD-SELECTION-REPORT.md §3 缺口 #6。
+publish = false
+name = "star-api-rest"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "STAR Developer REST API (per spec/integration/02-developer-api-and-outbound-webhook-spec.md §1.1 + §2) — 镜像 16 MCP tool + Webhook 管理端点"
+
+[[bin]]
+name = "star-api-rest"
+path = "src/main.rs"
+
+[lib]
+name = "star_api_rest"
+path = "src/lib.rs"
+
+[dependencies]
+# 4 内核 crate 门面 (per WBS-BACKEND-SUPPORT-001 W2, 2026-11-14 移植)
+ide-collab-core = { path = "../ide-collab-core" }
+star-git-core = { path = "../star-git-core" }
+argo-core = { path = "../argo-core" }
+# workspace 基础
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+tokio = { workspace = true }
+futures-util = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+tracing = { workspace = true }
+# v0.41 §14.12 IV OAuth2 + JWT 鉴权 (per 2026-09-09 19:20 JST 拍板)
+jsonwebtoken = { workspace = true }
+
+# HTTP server (axum, 同 star-mcp 0.8)
+axum = { version = "0.8", features = ["macros"] }
+tower = { version = "0.5", features = ["util"] }
+
+# 鉴权 (HMAC-SHA256, 跟 star-webhook 共享 secret verify)
+sha2 = { workspace = true }
+hex = { workspace = true }
+
+# v0.43 §14.12 IV OAuth2 server (per 2026-09-09 20:20 JST 用户拍板 both flows)
+ring = "0.17"
+base64 = "0.23"
+async-trait = "0.1"
+# v0.47 §14.12 IV OAuth2 真实 RSA 2048 keygen (per brief v0.47 §3.1)
+rsa = { version = "0.9", features = ["pem"] }
+# rsa 0.9 requires rand_core 0.6's RNG traits (CryptoRngCore), not the workspace's rand 0.10
+rand_core = { version = "0.6", features = ["getrandom"] }
+pkcs8 = { version = "0.11", features = ["pem"] }
+star-pg-adapter = { path = "../star-pg-adapter" }
+sqlx = { workspace = true }
+
+# Phase B.2 (Tier 1 真实数据源: tenant / identity / permission) — per star-mcp 同源
+domain-tenant = { path = "../domain-tenant" }
+domain-identity = { path = "../domain-identity" }
+domain-permission = { path = "../domain-permission" }
+# Phase B.2.5 (Tier 2 真实数据源: workspace / project / work-item)
+domain-workspace = { path = "../domain-workspace" }
+domain-project = { path = "../domain-project" }
+domain-work-item = { path = "../domain-work-item" }
+domain-defect = { path = "../domain-defect" }
+infrastructure = { path = "../infrastructure" }
+# Phase B.2.6 (Tier 3 真实数据源: worktree / agent / feedback)
+domain-worktree = { path = "../domain-worktree" }
+domain-agent = { path = "../domain-agent" }
+domain-feedback = { path = "../domain-feedback" }
+# v0.58 P0-2 Stage 1 (per WBS §14.15): integration + comment 域 From<DomainError> for RestError 映射
+domain-integration = { path = "../domain-integration" }
+domain-comment = { path = "../domain-comment" }
+# v0.59 P0-2 Stage 2 (per WBS §14.15): batch + theme + cli(hermes) 域 From<DomainError> for RestError 映射
+# domain-agent 已在 Phase B.2.6 中定义 (line 61)
+domain-batch = { path = "../domain-batch" }
+domain-theme = { path = "../domain-theme" }
+domain-cli = { path = "../domain-cli" }
+# v0.60 P0-2 Stage 3 (per WBS §14.15): tenant + identity + permission + project 域 From<DomainError> for RestError 映射
+# domain-tenant + domain-identity + domain-permission 已在 Phase B.2 中定义 (lines 52-54)
+# domain-project 已在 Phase B.2.5 中定义 (line 57)
+# Local Runtime 端点 (2026-11-16, routes/runtime.rs, 内存态 facade; 消除 domain-local-runtime 孤儿状态)
+domain-local-runtime = { path = "../domain-local-runtime" }
+# Agent Runtime ECS 接线 (routes/runtime.rs, RuntimeModeManager / World / RuntimeMetrics; 消除 star-agent-runtime 孤儿状态)
+star-agent-runtime = { path = "../star-agent-runtime" }
+# Phase I Batch 2 (per `STAR-API-REST-BACKEND-TAKEOVER-WBS-001.md` §1.1 表 #9-18)
+# 10 路由接线: code 4 + context 1 + merge_requests 1 + reviews 1 + validations 1 + submissions 1 + pipelines 1
+domain-search = { path = "../domain-search" }
+domain-scm = { path = "../domain-scm" }
+domain-validation = { path = "../domain-validation" }
+domain-hook = { path = "../domain-hook" }
+domain-automation = { path = "../domain-automation" }
+bi-owner-runtime = { path = "../bi-owner-runtime" }
+platform-messaging-runtime = { path = "../platform-messaging-runtime", default-features = false, features = ["native-grpc-adapter"] }
+# 2026-11-09 W8 接线 (per WBS §23.23 + 用户拍板 option A): 生产 receiver 改走共享 adapter crate,
+# 删除本 crate 内联的 NativeTaskEventTransport/Authorization/Delivery 副本, 并获得
+# connect 期 route-binding 校验 (profile lifecycle / sender-recipient allowlist / digest pin)。
+bi-native-event-adapter = { path = "../bi-native-event-adapter" }
+# 2026-11-11 Google 登录 (per 用户发令): 拉取 Google OIDC JWKS 验 ID token。
+reqwest = { workspace = true }
+
+# Webhook 出站 (复用 star-webhook DeliveryStore/RetryPolicy, per spec §7.3)
+star-webhook = { path = "../star-webhook" }
+# Context (P0-1 联动审计 ActorContext 共享, per AGENTS.md §4.1 v16)
+star-dto = { path = "../star-dto" }
+# Agent 记忆 + Agent 列表端点 (2026-11-15, routes/memory.rs + routes/agents.rs, 内存态)
+star-memory = { path = "../star-memory" }
+agent-domain = { path = "../agent-domain" }
+# 注意: star-mcp 只有 [[bin]] 无 [lib], 不可作 path dep;
+#       共享鉴权逻辑放 star-context (per P0-1 联动审计, AGENTS.md §4.1 v16)
+
+# ULYS-218.3 [P1-F] REST endpoint `/v1/worktrees/start-from-picker` + `/external-worktrees`
+# per issue ULYS-230 description §2 (4 endpoints wiring `worktree-shared-dir` traits).
+# Backend trait scope from PR #107 (commit 8900fd30 on origin/dev):
+# `StartFromPicker` + `ExternalWorktreeImport` + `PickerCandidate` + `StartFrom`.
+# 守门 #11 缺标比错标: 3 个 path dep 都是 workspace 成员, 0 重复加 axum/tokio/serde/uuid/chrono/async-trait/thiserror.
+worktree-shared-dir = { path = "../worktree-shared-dir" }
+# 终端栈 HTTP 端点 (2026-11-16, routes/terminal.rs): terminal-stack 孤儿 crate 接线
+# (TerminalStackPersistence in_memory + scrollback + SplitTree, per ULYS-200/220)
+terminal-stack = { path = "../terminal-stack" }
+# IDE1.0 编辑内核 HTTP 端点 (2026-11-17, routes/ide.rs): ide-kernel 移植 crate 接线
+# (Document/Session/多光标/undo/语义 outline, per REUSE-MAP-COLLAB-SANDBOX-001 §4)
+ide-kernel = { path = "../ide-kernel" }
+
+[dev-dependencies]
+# axum::Router::oneshot 测试 helper (per star-mcp 模式)
+tower = { version = "0.5", features = ["util"] }
+# v0.49 §14.12 IV OAuth2 路由 wire 集成测试: mock OAuth2State (lazy PgPool)
+
+[lints]
+workspace = true

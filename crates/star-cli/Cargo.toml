@@ -1,0 +1,36 @@
+[package]
+# 2026-10-05 (per cargo-deny 实跑): 标记为 private, 使 cargo-deny 的
+# allow-wildcard-paths 生效, 并允许恢复 bans.wildcards = "deny"。
+# 本仓 crate 无 crates.io 发布意图。详见 PHASE-CD-SELECTION-REPORT.md §3 缺口 #6。
+publish = false
+name = "star-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "STAR CLI — Phase D 骨架 (3 核心命令 stub)"
+
+[[bin]]
+name = "star"
+path = "src/main.rs"
+
+[dependencies]
+# workspace 已有依赖
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+# 0 新依赖:clap 是 Rust 生态默认 CLI 解析器,接受 4.5 稳定版
+clap = { version = "4.5", features = ["derive"] }
+# ULYS-218.2 / FR-ORCA-009 CLI: 调 backend StartFromPicker + GitProvider
+tokio = { workspace = true }
+# 跨 crate: FR-ORCA-009 CLI 调 backend StartFromPicker (per ULYS-218 PR #107 ship)
+worktree-shared-dir = { path = "../worktree-shared-dir" }
+# 跨 crate: RealStartFromPicker 通过 GitProvider 列 branches / 取 HEAD
+git-adapter = { path = "../git-adapter" }
+
+[lints]
+workspace = true

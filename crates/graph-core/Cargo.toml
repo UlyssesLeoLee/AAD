@@ -1,0 +1,39 @@
+[package]
+# 2026-10-05 (per cargo-deny 实跑): 标记为 private, 使 cargo-deny 的
+# allow-wildcard-paths 生效, 并允许恢复 bans.wildcards = "deny"。
+# 本仓 crate 无 crates.io 发布意图。详见 PHASE-CD-SELECTION-REPORT.md §3 缺口 #6。
+publish = false
+name = "graph-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "AI Worktree Graph Canvas — Graph Core: GraphRepository Trait + Neo4j/Memory adapters + 11 Node + 13 Edge (ULYS-57.1 T1, per DD-WORKTREE-CANVAS-001 §7/§8/§10 + INV-WC-04/05)"
+
+[lib]
+name = "graph_core"
+path = "src/lib.rs"
+
+[dependencies]
+# 守门 #11 缺标比错标: 所有依赖全部来自 [workspace.dependencies] 现存 0 重复
+serde = { workspace = true }
+serde_json = { workspace = true }
+async-trait = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+# wasm32 目标下 tokio 只需 sync (RwLock), full 的 net/time 会带 mio (wasm 不编译)
+# per WBS 10.1.5: workspace 继承的 features 是并集 (无法移除 full), 故独立声明
+tokio = { version = "1.40", default-features = false, features = ["sync"] }
+
+# wasm32 目标: uuid v4 随机源用 js (getrandom), per WBS 10.1.5
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+uuid = { version = "1", features = ["v4", "js", "serde"] }
+
+[dev-dependencies]
+# 测试 in-memory adapter + 11 Node + 13 Edge + n-hop 查询
+tokio = { workspace = true }
+
+[lints]
+workspace = true

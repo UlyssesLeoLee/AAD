@@ -1,0 +1,31 @@
+[package]
+# 2026-10-05 (per cargo-deny 实跑): 标记为 private, 使 cargo-deny 的
+# allow-wildcard-paths 生效, 并允许恢复 bans.wildcards = "deny"。
+# 本仓 crate 无 crates.io 发布意图。详见 PHASE-CD-SELECTION-REPORT.md §3 缺口 #6。
+publish = false
+name = "domain-batch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "批处理任务调度 + DAG 编排 + 状态机 (per BATCH-REQ-001 v0.1.2 + ADR-0040)"
+
+[dependencies]
+# 通用 (跟 domain-automation 对齐, v0 phase 1 估 ~0.2M token)
+serde = { workspace = true }
+serde_json = { workspace = true }
+async-trait = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+tokio = { workspace = true }
+
+star-context = { path = "../star-context" }
+
+[dev-dependencies]
+tokio = { workspace = true }
+
+[lints]
+workspace = true

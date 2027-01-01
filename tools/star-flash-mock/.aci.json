@@ -1,0 +1,269 @@
+{
+  "$schema": "https://ulysses-star.local/schemas/aci/v0.1.0-draft.json",
+  "aci_version": "0.1.0-draft",
+  "aci_compat_version": "0.1.0-draft",
+  "project": "star-flash-mock",
+  "description": "Star Flash Mock ACI 契约 v0.1 — 提示词型断言 (LLM-可读)",
+  "homepage": "https://github.com/UlyssesLeoLee/Star/tree/main/tools/star-flash-mock",
+  "supported_layers": [
+    "ut",
+    "it",
+    "st",
+    "e2e"
+  ],
+  "severity_levels": [
+    "critical",
+    "high",
+    "medium",
+    "low",
+    "info"
+  ],
+  "assertion_statuses": [
+    "PASS",
+    "FAIL",
+    "WARN",
+    "SKIP"
+  ],
+  "expect_value_types": [
+    "response_within_ms",
+    "response_status_2xx",
+    "response_status_4xx_5xx",
+    "field_equals",
+    "field_exists",
+    "field_not_exists",
+    "field_in_range",
+    "field_greater_than",
+    "field_less_than",
+    "field_matches_regex",
+    "list_length_at_least",
+    "list_length_equals",
+    "workflow_completes",
+    "event_emitted",
+    "log_contains",
+    "metric_within_threshold",
+    "no_resource_leak"
+  ],
+  "scope_dimensions": [
+    "project",
+    "module",
+    "domain",
+    "subdomain",
+    "operation",
+    "http_method"
+  ],
+  "tags_taxonomy": [
+    "perf",
+    "latency",
+    "timeout",
+    "kms",
+    "memory",
+    "cpu",
+    "io",
+    "auth",
+    "rbac",
+    "concurrency",
+    "race",
+    "deadlock",
+    "regression",
+    "smoke",
+    "soak",
+    "chaos",
+    "edge",
+    "boundary",
+    "negative",
+    "positive"
+  ],
+  "emitter_compatibility": {
+    "bash": "_lib_aci_emit.sh",
+    "python": "_lib_aci_emit.py",
+    "cli_aggregator": "tools/aci-summary/aci_summary.py"
+  },
+  "schema_required_fields": [
+    "assertion_id",
+    "aci_version",
+    "layer",
+    "scope",
+    "expect",
+    "actual",
+    "status",
+    "severity",
+    "reasoning",
+    "captured_at"
+  ],
+  "schema_conditional_fields": {
+    "suggested_fix": "FAIL 时建议填写 (LLM 可直接采纳的修复建议)",
+    "tags": "推荐填写 (帮助 LLM 分类和检索)"
+  },
+  "field_semantics": {
+    "aci_version": "schema 版本号, LLM 看到 v0.2 知道字段含义可能已扩展",
+    "assertion_id": "唯一 ID, 格式 <module>:<id> (例: star-flash-mock:guards:g-1)",
+    "layer": "测试层 (ut/it/st/e2e), 帮助 LLM 判断严重程度",
+    "scope": "标注「哪个项目/模块/域/操作/HTTP 方法」, 帮助 LLM 定位",
+    "expect": "人类可读的「预期是什么」, 格式 {type, value, description}",
+    "actual": "人类可读的「实测是什么」, 格式 {type, value, description}",
+    "status": "结果 (PASS/FAIL/WARN/SKIP), 跟现有 [OK]/[FAIL] 对齐",
+    "severity": "失败严重程度 (LLM 优先处理 critical)",
+    "reasoning": "FAIL 时必填, 「为什么 fail」自然语言, LLM 直接读",
+    "suggested_fix": "FAIL 时建议填, 「怎么修」自然语言, LLM 可直接采纳",
+    "tags": "推荐, 帮助 LLM 分类检索 (perf/latency/kms/concurrency/...)",
+    "captured_at": "RFC3339 时间戳, LLM 判读「最近变差」vs「一直 fail」"
+  },
+  "expect_actual_format": {
+    "common": {
+      "type": "string (expect_value_types 之一)",
+      "value": "any (类型由 type 决定)",
+      "description": "string (人类可读说明, LLM 必读)"
+    },
+    "examples": [
+      {
+        "type": "response_within_ms",
+        "value": 2000,
+        "description": "API response should arrive within 2 seconds"
+      },
+      {
+        "type": "response_status_2xx",
+        "value": 200,
+        "description": "HTTP status code should be in 2xx range"
+      }
+    ]
+  },
+  "backward_compat": {
+    "existing_field": "fixture_assertion",
+    "strategy": "coexist",
+    "note": "v0.1 期间 fixture_assertion + aci_assertion 同时存在, 第 2 笔 brief 全量铺开后观察 1 sprint 决定是否删 fixture_assertion",
+    "deprecation_target": "fixture_assertion (legacy boolean fields, 由 aci_assertion 替代)"
+  },
+  "next_milestones": {
+    "v0.2": "全量 175 fixture 加 aci_assertion (G-ACI-06 b/c 阶段)",
+    "v0.3": "IDE1.0 mock 适配 (per §4.2)",
+    "v0.4": "4 个项目盘点 (per §4.3 + G-ACI-01)",
+    "v0.5": "跨项目统一验证 (per §4.5)",
+    "v1.0": "aci-summary CLI 完整版 + LLM Consumer"
+  },
+  "plugins": {
+    "five_domain": {
+      "plugin_id": "five_domain",
+      "enabled": true,
+      "default_mode": "offline",
+      "description": "5-domain SRS fixture suite (admin/economy/match/social/player × 6 fixture each = 30 fixture files)",
+      "modules": {
+        "fixtures": {
+          "module_id": "fixtures",
+          "enabled": true,
+          "mode": "offline",
+          "description": "30 fixture files across 5 domains (admin:6 + economy:6 + match:6 + player:6 + social:6), per _generate_30_five_domain_fixtures.py",
+          "fixture_count": 30,
+          "generator": "_generate_30_five_domain_fixtures.py",
+          "fixture_dir": "tools/star-flash-mock/mock_data/five-domain/"
+        }
+      }
+    },
+    "agent_runtime": {
+      "plugin_id": "agent_runtime",
+      "enabled": true,
+      "default_mode": "offline",
+      "description": "Agent runtime fixture suite (guards/l0-dispatcher/l1-ecs/l2-pools, 45 fixtures total)",
+      "modules": {
+        "fixtures": {
+          "module_id": "fixtures",
+          "enabled": true,
+          "mode": "offline",
+          "description": "45 fixture files (guards/l0-dispatcher/l1-ecs/l2-pools), per _generate_45_agent_runtime_fixtures.py + build_archetype/build_system/build_pool/build_guard",
+          "fixture_count": 45,
+          "generator": "_generate_45_agent_runtime_fixtures.py",
+          "fixture_dir": "tools/star-flash-mock/mock_data/agent-runtime/"
+        }
+      }
+    },
+    "mcp": {
+      "plugin_id": "mcp",
+      "enabled": true,
+      "default_mode": "offline",
+      "description": "MCP (Model Context Protocol) fixture suite (10 fixtures)",
+      "modules": {
+        "fixtures": {
+          "module_id": "fixtures",
+          "enabled": true,
+          "mode": "offline",
+          "description": "10 fixture files, per _generate_10_mcp_fixtures.py + build_fixture",
+          "fixture_count": 10,
+          "generator": "_generate_10_mcp_fixtures.py",
+          "fixture_dir": "tools/star-flash-mock/mock_data/mcp/"
+        }
+      }
+    },
+    "db_wtm": {
+      "plugin_id": "db_wtm",
+      "enabled": true,
+      "default_mode": "offline",
+      "description": "DB W/T/M (Master/Transaction/Work) fixture suite (100 fixtures per per-aggregate, 3 categories: master/transaction/work)",
+      "modules": {
+        "fixtures": {
+          "module_id": "fixtures",
+          "enabled": true,
+          "mode": "offline",
+          "description": "100 fixture files (per _generate_100_fixtures.py + build_fixture), 3 sub-categories: master / transaction / work",
+          "fixture_count": 100,
+          "generator": "_generate_100_fixtures.py",
+          "fixture_dir": "tools/star-flash-mock/mock_data/db-wtm/"
+        }
+      }
+    },
+    "langgraph": {
+      "plugin_id": "langgraph",
+      "enabled": true,
+      "default_mode": "offline",
+      "description": "LangGraph fixture suite (sa-01..09 / sa-10 / tmo sub-categories)",
+      "modules": {
+        "fixtures": {
+          "module_id": "fixtures",
+          "enabled": true,
+          "mode": "offline",
+          "description": "LangGraph fixture files, sub-categories: sa-01..09 / sa-10 / tmo",
+          "fixture_count": 0,
+          "generator": "(no Python generator script — fixtures directly committed)",
+          "fixture_dir": "tools/star-flash-mock/mock_data/langgraph/"
+        }
+      }
+    },
+    "uat": {
+      "plugin_id": "uat",
+      "enabled": true,
+      "default_mode": "offline",
+      "description": "UAT (User Acceptance Testing) fixture + scripts (35 UAT scripts × 1 regression suite)",
+      "modules": {
+        "regression": {
+          "module_id": "regression",
+          "enabled": true,
+          "mode": "offline",
+          "description": "35 UAT scripts (uat-s01-s05 / uat-s06-s10 / uat-s11-s15 / uat-s16-s20 / uat-s21-s25 / uat-s26-s35) + 6 generator scripts + regression-test-system.sh / smoke-test.sh",
+          "fixture_count": 35,
+          "generator": "_generate_uat_s*.py (6 scripts)",
+          "fixture_dir": "tools/star-flash-mock/mock_data/uat/"
+        }
+      }
+    },
+    "core": {
+      "plugin_id": "core",
+      "enabled": true,
+      "default_mode": "offline",
+      "description": "Core dispatch helpers (mock_switch reader + ACI emit + validate)",
+      "modules": {
+        "dispatch": {
+          "module_id": "dispatch",
+          "enabled": true,
+          "mode": "offline",
+          "description": "_lib_mock_switch.py (L1+L2+L3 reader) + _lib_aci_emit.py (ACI emitter) + _lib_validate.py (JSON schema validator)",
+          "fixture_count": 0,
+          "generator": "(N/A — Python helpers)",
+          "fixture_dir": "tools/star-flash-mock/scripts/_lib_*.py"
+        }
+      }
+    }
+  },
+  "reference_docs": [
+    "docs/architecture/2026-09-22-aci-mock-interface/00-design-analysis.md v0.2",
+    "docs/briefs/ulys-191-star-mock-aci-stage1.md v0.1",
+    "scripts/_lib_validate.py (风格参考)"
+  ]
+}

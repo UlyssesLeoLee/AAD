@@ -1,0 +1,61 @@
+[package]
+# 2026-10-05 (per cargo-deny 实跑): 标记为 private, 使 cargo-deny 的
+# allow-wildcard-paths 生效, 并允许恢复 bans.wildcards = "deny"。
+# 本仓 crate 无 crates.io 发布意图。详见 PHASE-CD-SELECTION-REPORT.md §3 缺口 #6。
+publish = false
+name = "api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+# 基础依赖(全部 crate 共享)
+serde = { workspace = true }
+serde_json = { workspace = true }
+async-trait = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+tokio = { workspace = true }
+
+star-context = { path = "../star-context" }
+# P0-2: ApiError 映射 (per WBS §14.15, 0.3M, H2 done 后 unblock 启动)
+# 6 domain crate From impls (WorkItemError / WorkspaceError / WorktreeError / SearchError / ScmError / ValidationError)
+domain-work-item = { path = "../domain-work-item" }
+domain-workspace = { path = "../domain-workspace" }
+domain-worktree = { path = "../domain-worktree" }
+domain-search = { path = "../domain-search" }
+domain-scm = { path = "../domain-scm" }
+domain-validation = { path = "../domain-validation" }
+# P0-4: infrastructure adapter 错误映射 (per WBS §14.15 P0-4 收官, 0.6M, 跟 P0-2/3 同模式)
+infrastructure = { path = "../infrastructure" }
+# ARG.4 (P3-C W4): crates/api 扩展 arg 模块 — 13 REST + 1 WebSocket
+# per docs/design/DD-AGENT-RELATIONSHIP-001.md v0.1.1 §4.12
+# 守门 #48 (2026-09-08 08:22 JST) axum 0.8 web framework lock
+axum = { version = "0.8", features = ["ws", "macros"] }
+star-arg = { path = "../arg" }
+# P3-D.6 阶段 1 基础 任务 1.4: crates/api/src/agent + canvas_collab
+# per docs/briefs/p3-d6-1-4-api-extend.md §1.1 + §2.12
+# 守门 #11 缺标比错标: 0 重复加 axum/tokio/serde/uuid/chrono/async-trait/thiserror/star-context
+# 守门 #19 v19 累积规不破坏 V0.1 (arg/ 5 file 1863 lines 100% 保留)
+agent-domain = { path = "../agent-domain" }
+canvas-collab = { path = "../canvas-collab" }
+# ULYS-98-W2: domain-llm provider + metering (per docs/briefs/ulys-98-star-cursor-min-v1.md §Sub-task 2.1 + 2.2 + 2.5)
+domain-llm = { path = "../domain-llm" }
+# ULYS-98-W4.3 + v1.0.1 follow-up: agent run loop (ai_session_inline) + tool dispatch (agent-bridge::tool)
+# per docs/specs/star-cursor-min-spec.md §1.4 Agent API
+# 守门 #11 缺标比错标: 0 重复加 axum/tokio/serde/uuid/chrono/async-trait/thiserror/star-context
+domain-agent = { path = "../domain-agent" }
+agent-bridge = { path = "../agent-bridge" }
+# v1.0.1 follow-up: W3.2 SSE handler 缺 futures-util + async-stream 依赖
+# (workspace 未声明, api crate 局部加; v1.0.2 workspace 加)
+futures-util = { version = "0.3", features = ["sink"] }
+async-stream = "0.3"
+[dev-dependencies]
+# v1.0.1 follow-up: SSE IT tests need tower::ServiceExt::oneshot
+tower = { version = "0.5", features = ["util"] }
+[lints]
+workspace = true

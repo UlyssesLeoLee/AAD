@@ -1,0 +1,35 @@
+# Next.js
+node_modules/
+.next/
+out/
+
+# Misc
+.DS_Store
+*.log
+.env*.local
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Playwright
+test-results/
+playwright-report/
+# ad-hoc debug spec (per 2026-09-01 16:41 JST "界面迁移全面完善" 拍板附项:
+#   debug-mobile.spec.ts 临时调试, 不入库, 保留本地用)
+e2e/debug-*.spec.ts
+
+# ad-hoc 跑测输出 (per 2026-09-04 canvas e2e 守门补齐, tsc/vitest/playwright 临时输出)
+#   保留本地用, 不入库
+e2e-output.txt
+typecheck-output.txt
+vitest-output.txt
+
+# ad-hoc node validation script (per 2026-09-03 12:36 JST sidebar collapse/scope:
+#   _validate-nav.mjs 临时手工跑 subNavRegistry 22/22 验证, 仓库 vitest 缺包
+#   跑不起来, 等 CI 跑 vitest 后删除)
+scripts/_validate-*.mjs
+scripts/_validate-*.mjs.bak
+
+
+.vercel
+.env*

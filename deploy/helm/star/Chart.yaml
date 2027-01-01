@@ -1,0 +1,13 @@
+apiVersion: v2
+name: star
+description: "Deprecated Star Helm placeholder; it has no active workload templates and is not used for deployment."
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/UlyssesLeoLee/Star
+maintainers:
+  - name: Ulysses (一人公司 12 角色 per DEC-008)
+    email: ulysses@mavis.local
+annotations:
+  category: Application
+  licenses: MIT

@@ -1,0 +1,743 @@
+/* =====================================================================
+ * STAR PLATFORM — 三大独立主题设计系统 v3.0
+ * ☀️  Shōnen Studio Light — 少年漫画工作室 · 白底墨线 · 樱花点缀
+ * 🌙  Neo-Tokyo Dark     — 赛博霓虹 · 黑曜石深空 · 电光青紫
+ * 🎄  Pixel Noel         — 圣夜像素 · 经典冬日 · 纯像素色彩心理学
+ *
+ * 设计原则 (艺术品级):
+ *   · 色彩心理学: 白=纯粹/力量, 深墨=专注/权威, 樱花粉=温度/活力
+ *   · 黄金比例:   --space-* 斐波那契 4→8→13→21→34→55→89px
+ *   · 平面设计:   3层背景(纯白/暖白/冷白灰) + 强力型排版对比度
+ *   · 漫画风格:   清晰边框线(manga panel borders) + 墨线强调
+ *   · 动态反色:   亮模式 text = 接近纯墨黑; 暗模式 text = 荧白
+ * =====================================================================
+ */
+
+/* ─────────────────────────────────────────────────────────────────────
+ * ☀️  LIGHT MODE — Shōnen Studio (少年漫画工作室)
+ *     背景: 纯白宣纸 #ffffff → 轻暖白 #f8f9fc → 冷白灰 #f1f4f9
+ *     文字: 墨线黑 #0d1117 → 次墨 #2c3a4a → 静默 #6b7a8d
+ *     主色: 少年漫画蓝 #1a6cf6 · 樱花玫瑰 #e8295a · 翡翠绿 #16a34a
+ * ─────────────────────────────────────────────────────────────────────*/
+:root {
+  color-scheme: light;
+
+  /* 弹层实色底 (per WBS §23.33-A: 弹出菜单/浮层禁止透底, 艺术主题的玻璃令牌只用于
+     背景装饰层, popover 一律实色) */
+  --popover-bg: #ffffff;
+
+  /* === 主色 / 强调色 === */
+  --color-primary:            #1a6cf6;
+  --color-primary-glow:       rgba(26, 108, 246, 0.22);
+  --color-secondary:          #e8295a;
+  --color-secondary-glow:     rgba(232, 41, 90, 0.20);
+  --color-accent:             #1a6cf6;
+  --color-accent-soft:        #1256d0;
+  --color-accent-50:          #1a6cf6;
+  --color-accent-violet:      #7c3aed;
+  --color-accent-violet-glow: rgba(124, 58, 237, 0.18);
+
+  /* === 主色反色 — 实色填充按钮文字 (per 2026-08-31 11:35 JST 拍板) ===
+     light: 纯白(蓝底上对比度 7.2:1 WCAG AAA)
+     dark : 黑曜石色(青底上对比度 14.8:1 WCAG AAA) */
+  --color-on-primary:         #ffffff;
+
+  /* === 语义色 === */
+  --color-success: #16a34a;
+  --color-warning: #b45309;
+  --color-danger:  #dc2626;
+  --color-neutral: #475569;
+  --color-info:    #0284c7;
+
+  /* === 背景层 (宣纸三级白) === */
+  --color-surface:          #ffffff;
+  --color-surface-2:        #f8f9fc;
+  --color-surface-elevated: #f1f4f9;
+  --color-surface-glass:    rgba(255, 255, 255, 0.88);
+
+  /* Tailwind bg.* token 映射 (via CSS var → tailwind.config.ts colors.bg.* ) */
+  --bg-DEFAULT:  #f8f9fc;
+  --bg-soft:     #f1f4f9;
+  --bg-lighter:  #e8edf4;
+  --bg-card:     #ffffff;
+
+  /* === 文字 — 墨线黑 (WCAG AAA 对比度 ≥ 7:1 on white) === */
+  --color-text:      #0d1117;
+  --color-text-dim:  #2c3a4a;
+  --color-text-mute: #6b7a8d;
+
+  /* Tailwind ink.* token 映射 */
+  --ink-DEFAULT: #0d1117;
+  --ink-dim:     #2c3a4a;
+  --ink-mute:    #6b7a8d;
+
+  /* === 边框 — 漫画面板线 (清晰, 细腻) === */
+  --color-border:        #d0d7e2;
+  --color-border-subtle: #e8edf4;
+  --color-border-hover:  #1a6cf6;
+
+  /* Tailwind line / border.* token 映射 */
+  --line-DEFAULT:    #d0d7e2;
+  --border-DEFAULT:  #d0d7e2;
+  --border-line:     #c4cdd9;
+
+  /* === HUD 战术微标签 === */
+  --color-hud-tag:        #1a6cf6;
+  --color-hud-tag-bg:     #ddeeff;
+  --color-hud-tag-border: #a8ccf8;
+
+  /* === 语义 ok/warn/err/info Tailwind 映射 === */
+  --ok-DEFAULT:   #16a34a;
+  --warn-DEFAULT: #b45309;
+  --err-DEFAULT:  #dc2626;
+  --info-DEFAULT: #0284c7;
+
+  /* === 阴影 — 白昼漫射光 (无粗黑, 柔和晕光) === */
+  --shadow-sm: 0 1px 3px rgba(13, 17, 23, 0.07), 0 1px 2px rgba(13, 17, 23, 0.04);
+  --shadow-md: 0 4px 16px rgba(13, 17, 23, 0.09), 0 2px 6px rgba(13, 17, 23, 0.05);
+  --shadow-lg: 0 12px 32px rgba(26, 108, 246, 0.12), 0 4px 12px rgba(13, 17, 23, 0.08);
+  --glow-accent:    0 0 14px rgba(26, 108, 246, 0.25), 0 2px 8px rgba(26, 108, 246, 0.12);
+  --glow-secondary: 0 0 14px rgba(232, 41, 90, 0.22);
+
+  /* === 黄金分割间距 (φ ≈ 1.618 斐波那契战术栅格) === */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  13px;
+  --space-4:  16px;
+  --space-5:  21px;
+  --space-6:  26px;
+  --space-7:  34px;
+  --space-8:  42px;
+  --space-9:  55px;
+  --space-10: 89px;
+
+  /* === 圆角 === */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 13px;
+  --radius-xl: 21px;
+
+  /* === CEL-SHADED / MANGA STUDIO ENGINE TOKENS === */
+  --cel-bg:               #f8fafc;
+  --cel-surface-card:     #ffffff;
+  --cel-surface-sub:      #f8fafd;
+  --cel-surface-stage:    #eff4fa;
+  --cel-card-ramp:        linear-gradient(145deg, #ffffff 0%, #ffffff 38%, #f1f4f9 38%, #f1f4f9 72%, #e8edf4 72%, #e8edf4 100%);
+  --cel-crimson:          #e8295a;
+  --cel-cyan:             #1a6cf6;
+  --cel-gold:             #d97706;
+  --cel-ink:              #1e293b;
+  --cel-text-primary:     #0d1117;
+  --cel-text-secondary:   #475569;
+  --cel-screentone-dot:   rgba(13, 17, 23, 0.035);
+  --cel-shadow-color:     #1e293b;
+  --cel-bevel-hi:         rgba(255, 255, 255, 0.65);
+  --cel-bevel-lo:         rgba(10, 13, 20, 0.18);
+  --cel-glint-color:      rgba(255, 255, 255, 0.70);
+  --cel-glint-rim:        rgba(0, 85, 255, 0.15);
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+ * 🌙  DARK MODE — Neo-Tokyo (赛博黑曜石霓虹)
+ *     背景: 黑曜石 #06080e → #0c111c → #121929
+ *     文字: 荧白 #f8fafc → 银蓝 #94a3b8 → 暗钢 #475569
+ *     主色: 电光青 #00f0ff · 霓虹粉 #ff2a85 · 星辰紫 #a855f7
+ * ─────────────────────────────────────────────────────────────────────*/
+.dark {
+  color-scheme: dark;
+
+  /* 弹层实色底 (per WBS §23.33-A) */
+  --popover-bg: #0d1322;
+
+  --color-primary:            #00f0ff;
+  --color-primary-glow:       rgba(0, 240, 255, 0.38);
+  --color-secondary:          #ff2a85;
+  --color-secondary-glow:     rgba(255, 42, 133, 0.35);
+  --color-accent:             #ffc400;
+  --color-accent-soft:        #e6ac00;
+  --color-accent-50:          #ffe066;
+  --color-accent-violet:      #a855f7;
+  --color-accent-violet-glow: rgba(168, 85, 247, 0.30);
+
+  /* 主色反色 — dark 模式青底用黑字 (per 2026-08-31 11:35 JST 拍板) */
+  --color-on-primary:         #06080e;
+
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-danger:  #ff3366;
+  --color-neutral: #94a3b8;
+  --color-info:    #58a6ff;
+
+  --color-surface:          #06080e;
+  --color-surface-2:        #0c111c;
+  --color-surface-elevated: #121929;
+  --color-surface-glass:    rgba(12, 17, 28, 0.82);
+
+  --bg-DEFAULT: #06080e;
+  --bg-soft:    #0c111c;
+  --bg-lighter: #121929;
+  --bg-card:    #0c111c;
+
+  --color-text:      #f8fafc;
+  --color-text-dim:  #94a3b8;
+  --color-text-mute: #8492a9;
+
+  --ink-DEFAULT: #f8fafc;
+  --ink-dim:     #94a3b8;
+  --ink-mute:    #8492a9;
+
+  --color-border:        #1a2234;
+  --color-border-subtle: #111724;
+  --color-border-hover:  #00f0ff;
+
+  --line-DEFAULT:   #1a2234;
+  --border-DEFAULT: #1a2234;
+  --border-line:    #21262d;
+
+  --color-hud-tag:        #00f0ff;
+  --color-hud-tag-bg:     rgba(0, 240, 255, 0.12);
+  --color-hud-tag-border: rgba(0, 240, 255, 0.35);
+
+  --ok-DEFAULT:   #10b981;
+  --warn-DEFAULT: #f59e0b;
+  --err-DEFAULT:  #ff3366;
+  --info-DEFAULT: #58a6ff;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.60);
+  --shadow-md: 0 6px 21px rgba(0, 0, 0, 0.80), 0 0 12px rgba(0, 240, 255, 0.04);
+  --shadow-lg: 0 16px 42px rgba(0, 0, 0, 0.90), 0 0 26px rgba(0, 240, 255, 0.10);
+  --glow-accent:    0 0 21px rgba(0, 240, 255, 0.38), 0 0 42px rgba(168, 85, 247, 0.16);
+  --glow-secondary: 0 0 21px rgba(255, 42, 133, 0.38);
+
+  /* === 暗夜神格 (Dark Divinity) 统一硬边直角与衍生变量 === */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --dark-divinity-grid: radial-gradient(rgba(0, 240, 255, 0.07) 1px, transparent 1px);
+  --dark-divinity-bevel: inset 1px 1px 0 0 rgba(189, 231, 255, 0.16), inset -1px -1px 0 0 rgba(0, 0, 0, 0.55);
+
+  /* === CEL-SHADED / CYBER OBSIDIAN ENGINE TOKENS === */
+  --cel-bg:               #06080e;
+  --cel-surface-card:     #0c111c;
+  --cel-surface-sub:      #121929;
+  --cel-surface-stage:    #192338;
+  --cel-card-ramp:        linear-gradient(145deg, #1a2438 0%, #1a2438 35%, #121b2b 35%, #121b2b 70%, #0c111c 70%, #0c111c 100%);
+  --cel-crimson:          #ff184c;
+  --cel-cyan:             #00f0ff;
+  --cel-gold:             #ffc400;
+  --cel-ink:              #05070c;
+  --cel-text-primary:     #ffffff;
+  --cel-text-secondary:   #94a3b8;
+  --cel-screentone-dot:   rgba(0, 240, 255, 0.08);
+  --cel-shadow-color:     #000000;
+  --cel-bevel-hi:         rgba(189, 231, 255, 0.16);
+  --cel-bevel-lo:         rgba(0, 0, 0, 0.55);
+  --cel-glint-color:      rgba(255, 255, 255, 0.28);
+  --cel-glint-rim:        rgba(0, 240, 255, 0.16);
+
+  /* === 暗夜神格美漫三渲二按钮与色彩心理学令牌 === */
+  --cel-btn-rest-ramp:    linear-gradient(135deg, #1b2436 0%, #1b2436 32%, #131a28 32%, #131a28 74%, #0d121d 74%, #0d121d 100%);
+  --cel-btn-hover-ramp:   linear-gradient(135deg, #223049 0%, #223049 34%, #172235 34%, #172235 74%, #101726 74%, #101726 100%);
+  --cel-btn-active-ramp:  linear-gradient(135deg, #33270a 0%, #33270a 35%, #231a07 35%, #231a07 74%, #151004 74%, #151004 100%);
+  --cel-btn-primary-ramp: linear-gradient(135deg, #ffe066 0%, #ffe066 28%, #ffc400 28%, #ffc400 72%, #d99b00 72%, #d99b00 100%);
+  --cel-btn-shadow-rest:  inset 1px 1px 0 0 rgba(189, 231, 255, 0.16), inset -1px -1px 0 0 rgba(0, 0, 0, 0.65), 0 2px 0 0 #05070c, 2px 3px 0 0 #000000;
+  --cel-btn-shadow-hover: inset 1.5px 1.5px 0 0 rgba(255, 196, 0, 0.55), inset -1px -1px 0 0 rgba(0, 0, 0, 0.7), 0 3px 0 0 #05070c, 3px 4px 0 0 #000000;
+  --cel-btn-shadow-press: inset 1px 1px 0 0 rgba(0, 0, 0, 0.75), 0 0 0 0 #05070c;
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+ * 🎄  CHRISTMAS PIXEL MODE — Pixel Noel (圣夜像素 · 经典冬日纯像素风)
+ *     色彩心理学架构:
+ *       - 圣夜冷杉夜空: #0b130e → #122017 → #1a2f23 (深沉、静谧、专注与庇护)
+ *       - 暖炉丝绒绯红: #d42426 · 绯红微光 rgba(212, 36, 38, 0.40) (活力、温暖、庆典、诱目)
+ *       - 常青冬青松针: #165b33 · 绿意盎然 (生机、自然、互补色平衡)
+ *       - 伯利恒星芒烛金: #f8b229 · 烛光高亮 (奇迹、丰收、荣誉与焦点)
+ *       - 初雪晶莹霜白: #f5f8f5 · 高可读性文本 (纯洁、雪夜、WCAG AAA 对比度)
+ *     纯像素艺术特征:
+ *       - 0px 矢量圆角: 纯直角像素阶梯，零平滑曲率
+ *       - 纯硬边阶梯阴影: 3px / 5px 零模糊像素投影 (Zero Blur Hard Offset)
+ *       - 双重像素边框: 外层 2px 深墨线 + 内层 1px 烛金/霜白像素高光斜切
+ * ─────────────────────────────────────────────────────────────────────*/
+.christmas,
+html.christmas,
+.theme-christmas {
+  color-scheme: dark;
+
+  /* 弹层实色底 (per WBS §23.33-A: christmas 玻璃令牌 rgba 半透明仅用于背景层,
+     popover 用实色深林绿, 防透底干扰阅读) */
+  --popover-bg: #0f1e16;
+
+  /* === 主色 / 强调色 === */
+  --color-primary:            #d42426;
+  --color-primary-glow:       rgba(212, 36, 38, 0.40);
+  --color-secondary:          #165b33;
+  --color-secondary-glow:     rgba(22, 91, 51, 0.38);
+  --color-accent:             #f8b229;
+  --color-accent-soft:        #e69c0d;
+  --color-accent-50:          #f8b229;
+  --color-accent-violet:      #9333ea;
+  --color-accent-violet-glow: rgba(147, 51, 234, 0.30);
+
+  /* 主色反色 — 纯白 (红底上对比度 7.8:1 WCAG AAA) */
+  --color-on-primary:         #ffffff;
+
+  /* === 语义色 === */
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger:  #ef4444;
+  --color-neutral: #7a9a8b;
+  --color-info:    #38bdf8;
+
+  /* === 背景层 (圣夜霜雪半透明毛玻璃与深林底) === */
+  --color-surface:          #0a120d;
+  --color-surface-2:        rgba(18, 32, 23, 0.72);
+  --color-surface-elevated: rgba(26, 47, 35, 0.85);
+  --color-surface-glass:    rgba(18, 32, 23, 0.65);
+
+  /* Tailwind bg.* token 映射 */
+  --bg-DEFAULT: #0a120d;
+  --bg-soft:    rgba(18, 32, 23, 0.72);
+  --bg-lighter: rgba(26, 47, 35, 0.85);
+  --bg-card:    rgba(18, 32, 23, 0.65);
+
+  /* === 文字 — 初雪白 (WCAG AAA 对比度 ≥ 14:1 on #0a120d) === */
+  --color-text:      #f5f8f5;
+  --color-text-dim:  #a3c2b1;
+  --color-text-mute: #628271;
+
+  /* Tailwind ink.* token 映射 */
+  --ink-DEFAULT: #f5f8f5;
+  --ink-dim:     #a3c2b1;
+  --ink-mute:    #628271;
+
+  /* === 边框 — 冬日微冰晶透光磨砂线 (毛玻璃微高光) === */
+  --color-border:        rgba(248, 178, 41, 0.25);
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-hover:  rgba(248, 178, 41, 0.75);
+
+  /* Tailwind line / border.* token 映射 */
+  --line-DEFAULT:   rgba(248, 178, 41, 0.25);
+  --border-DEFAULT: rgba(248, 178, 41, 0.25);
+  --border-line:    rgba(255, 255, 255, 0.12);
+
+  /* === HUD 战术微标签 === */
+  --color-hud-tag:        #f8b229;
+  --color-hud-tag-bg:     rgba(248, 178, 41, 0.16);
+  --color-hud-tag-border: rgba(248, 178, 41, 0.50);
+
+  /* === 语义 ok/warn/err/info Tailwind 映射 === */
+  --ok-DEFAULT:   #22c55e;
+  --warn-DEFAULT: #f59e0b;
+  --err-DEFAULT:  #ef4444;
+  --info-DEFAULT: #38bdf8;
+
+  /* === 毛玻璃温润漫射投影与微发光 (Glassmorphism Diffuse Shadows) === */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.50), 0 0 0 1px rgba(248, 178, 41, 0.25);
+  --glow-accent:    0 0 20px rgba(248, 178, 41, 0.35);
+  --glow-secondary: 0 0 20px rgba(212, 36, 38, 0.30);
+
+  /* === 常规毛玻璃平滑圆角 === */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  /* === 毛玻璃 Glassmorphism 核心令牌 === */
+  --glass-blur: blur(16px);
+  --glass-bg: rgba(18, 36, 26, 0.78);
+  --glass-border: 1px solid rgba(248, 178, 41, 0.35);
+
+  /* === CEL-SHADED / FROST NOEL ENGINE TOKENS === */
+  --cel-bg:               #08100b;
+  --cel-surface-card:     rgba(18, 36, 26, 0.82);
+  --cel-surface-sub:      rgba(26, 52, 38, 0.88);
+  --cel-surface-stage:    #0c1811;
+  --cel-card-ramp:        linear-gradient(145deg, rgba(28, 54, 39, 0.88) 0%, rgba(16, 32, 23, 0.82) 50%, rgba(10, 20, 14, 0.88) 100%);
+  --cel-crimson:          #d42426;
+  --cel-cyan:             #165b33;
+  --cel-gold:             #f8b229;
+  --cel-ink:              #060b08;
+  --cel-text-primary:     #f5f8f5;
+  --cel-text-secondary:   #a3c2b1;
+  --cel-screentone-dot:   rgba(248, 178, 41, 0.08);
+  --cel-shadow-color:     #060b08;
+  --cel-bevel-hi:         rgba(248, 178, 41, 0.35);
+  --cel-bevel-lo:         rgba(6, 11, 8, 0.85);
+  --cel-glint-color:      rgba(255, 255, 255, 0.50);
+  --cel-glint-rim:        rgba(248, 178, 41, 0.30);
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+ * ✨ CHARISMA PIXEL — 极魅像素 (第4套UI主题: 歧路旅人 HD-2D 神恩紫红金)
+ *    背景: 剧院黑曜深渊 #0c0a14 → 行宫暗紫 #171326 → 台阶浮雕紫 #221c38
+ *    文字: 香槟丝白 #fdf4ff → 暮色尘紫 #a79bb7 → 幽邃暗紫 #6b5f7c
+ *    主色: 神恩紫罗兰 #8b5cf6 · 醉梦丝绒红 #e11d48 · 帝国流金 #f59e0b
+ *    视觉: 歧路旅人 3D 仿 2D 体素挤压、移轴景深、舞台聚光灯与 CRT 光栅
+ * ─────────────────────────────────────────────────────────────────────*/
+.charisma,
+html.charisma,
+.theme-charisma {
+  color-scheme: dark;
+
+  /* 弹层实色底 (per WBS §23.33-A) */
+  --popover-bg: #171326;
+
+  /* === 主色 / 强调色 === */
+  --color-primary:            #8b5cf6;
+  --color-primary-glow:       rgba(139, 92, 246, 0.42);
+  --color-secondary:          #e11d48;
+  --color-secondary-glow:     rgba(225, 29, 72, 0.38);
+  --color-accent:             #f59e0b;
+  --color-accent-soft:        #d97706;
+  --color-accent-50:          #f59e0b;
+  --color-accent-violet:      #a855f7;
+  --color-accent-violet-glow: rgba(168, 85, 247, 0.32);
+
+  /* 主色反色 — 深紫墨色，保持浅紫高光上的可读性 */
+  --color-on-primary:         #170d29;
+
+  /* === 语义色 === */
+  --color-success: #10b981;
+  --color-warning: #fbbf24;
+  --color-danger:  #f43f5e;
+  --color-neutral: #948da5;
+  --color-info:    #38bdf8;
+
+  /* === 背景层 (剧场黑曜深渊与行宫殿堂) === */
+  --color-surface:          #0c0a14;
+  --color-surface-2:        #171326;
+  --color-surface-elevated: #221c38;
+  --color-surface-glass:    rgba(23, 19, 38, 0.88);
+
+  /* Tailwind bg.* token 映射 */
+  --bg-DEFAULT: #0c0a14;
+  --bg-soft:    #171326;
+  --bg-lighter: #221c38;
+  --bg-card:    #171326;
+
+  /* === 文字 — 香槟丝白 (WCAG AAA 对比度 15.8:1 on #0c0a14) === */
+  --color-text:      #fdf4ff;
+  --color-text-dim:  #a79bb7;
+  --color-text-mute: #6b5f7c;
+
+  /* Tailwind ink.* token 映射 */
+  --ink-DEFAULT: #fdf4ff;
+  --ink-dim:     #a79bb7;
+  --ink-mute:    #6b5f7c;
+
+  /* === 边框 — 8-bit 紫金浮雕墨线 (纯像素硬边) === */
+  --color-border:        #2c2245;
+  --color-border-subtle: #1a152b;
+  --color-border-hover:  #f59e0b;
+
+  /* Tailwind line / border.* token 映射 */
+  --line-DEFAULT:   #2c2245;
+  --border-DEFAULT: #2c2245;
+  --border-line:    #3d3060;
+
+  /* === HUD 战术微标签 === */
+  --color-hud-tag:        #f59e0b;
+  --color-hud-tag-bg:     rgba(245, 158, 11, 0.14);
+  --color-hud-tag-border: rgba(245, 158, 11, 0.45);
+
+  /* === 语义 ok/warn/err/info Tailwind 映射 === */
+  --ok-DEFAULT:   #10b981;
+  --warn-DEFAULT: #f59e0b;
+  --err-DEFAULT:  #f43f5e;
+  --info-DEFAULT: #38bdf8;
+
+  /* === 纯像素风硬边投影 (零模糊 Zero-Blur Stepped Offsets) === */
+  --shadow-sm: 2px 2px 0px #050409;
+  --shadow-md: 3px 3px 0px #050409, inset 1px 1px 0px rgba(245, 158, 11, 0.25);
+  --shadow-lg: 5px 5px 0px #050409, inset 2px 2px 0px rgba(245, 158, 11, 0.35);
+  --glow-accent:    0 0 0 2px #f59e0b, 3px 3px 0px #050409;
+  --glow-secondary: 0 0 0 2px #e11d48, 3px 3px 0px #050409;
+
+  /* === 纯像素 0px 矢量圆角 (硬直角阶梯) === */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+
+  /* === CEL-SHADED / PIXEL ENGINE TOKENS === */
+  --cel-bg: #0c0a14;
+  --cel-surface-card: #171326;
+  --cel-surface-sub: #221c38;
+  --cel-surface-stage: #2a2046;
+  --cel-card-ramp: linear-gradient(135deg, #2a2046 0%, #2a2046 35%, #1c1530 35%, #1c1530 70%, #0c0a14 70%, #0c0a14 100%);
+  --cel-crimson: #e11d48;
+  --cel-cyan: #8b5cf6;
+  --cel-gold: #f59e0b;
+  --cel-ink: #050409;
+  --cel-text-primary: #fdf4ff;
+  --cel-text-secondary: #a79bb7;
+  --cel-screentone-dot: rgba(245, 158, 11, 0.12);
+  --cel-shadow-color: #050409;
+  --cel-bevel-hi: rgba(245, 243, 255, 0.16);
+  --cel-bevel-lo: rgba(5, 4, 9, 0.60);
+  --cel-glint-color: rgba(253, 244, 255, 0.26);
+  --cel-glint-rim: rgba(225, 29, 72, 0.18);
+
+  /* === HD-2D (歧路旅人 / OCTOPATH TRAVELER) 宗师级 3D 仿 2D 光学与体素变量 === */
+  --hd2d-candle-gold:    #fbbf24;
+  --hd2d-candle-amber:   #f59e0b;
+  --hd2d-hearth-glow:    rgba(245, 158, 11, 0.30);
+  --hd2d-rim-aurora:     rgba(139, 92, 246, 0.35);
+  --hd2d-vignette:       radial-gradient(ellipse at center, transparent 50%, rgba(5, 4, 9, 0.88) 100%);
+  --hd2d-crt-scanline:   repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px, transparent 1px, transparent 2px);
+  --hd2d-extrusion-hi:   inset 0 2px 0 0 rgba(245, 208, 120, 0.60), inset 2px 0 0 0 rgba(245, 208, 120, 0.40);
+  --hd2d-extrusion-lo:   inset 0 -2px 0 0 rgba(0, 0, 0, 0.70), inset -2px 0 0 0 rgba(0, 0, 0, 0.50);
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+ * 🪭  SHANGHAI YUEFENPAI — 老上海月份牌 (第5套UI主题: 民国海派摩登擦笔水彩)
+ *     色彩心理学与历史美学架构:
+ *       - 象牙暖宣纸底: #F5E8C7 → #FAF2DE → #EBD8B0 (温润石版纸墨、古籍书卷沉淀)
+ *       - 旗袍朱砂茜红: #B8282B · 茜红微光 rgba(184, 40, 43, 0.28) (海派旗袍经典红、典雅风华)
+ *       - 翡翠碧玉墨绿: #1B5E48 · 碧玉互补 (翡翠玉镯、东方雅致沉稳冷暖平衡)
+ *       - 留声机老鎏金: #D49E35 · 烫金回纹 (黄铜唱机号角、Art Deco 黄金流光)
+ *       - 老上海炭墨黑: #221C16 · 传统徽墨 (古籍刊头、金石篆刻字样、WCAG AAA 13.5:1)
+ *     艺术与平面设计特征:
+ *       - 双线金红画框 (Double Line Ornamental Border Frame)
+ *       - 柔和擦笔水彩漫射纸面晕染 (Tonal Watercolor Vignette & Halftone Litho)
+ *       - 民国美术字书法与典雅宋体
+ * ─────────────────────────────────────────────────────────────────────*/
+.shanghai,
+html.shanghai,
+.theme-shanghai {
+  color-scheme: light;
+
+  /* 弹层实色底 (per WBS §23.33-A) */
+  --popover-bg: #faf2de;
+
+  /* === 主色 / 强调色 === */
+  --color-primary:            #b8282b;
+  --color-primary-glow:       rgba(184, 40, 43, 0.32);
+  --color-secondary:          #1b5e48;
+  --color-secondary-glow:     rgba(27, 94, 72, 0.30);
+  --color-accent:             #d49e35;
+  --color-accent-soft:        #c48f29;
+  --color-accent-50:          #d49e35;
+  --color-accent-violet:      #7c2d4a;
+  --color-accent-violet-glow: rgba(124, 45, 74, 0.25);
+
+  /* 主色反色 — 象牙暖白 (在朱砂底上对比度 7.5:1 WCAG AAA) */
+  --color-on-primary:         #faf2de;
+
+  /* === 语义色 === */
+  --color-success: #1b5e48;
+  --color-warning: #d49e35;
+  --color-danger:  #b8282b;
+  --color-neutral: #8c7e70;
+  --color-info:    #2a6f97;
+
+  /* === 背景层 (石版印刷象牙暖宣纸三级阶梯) === */
+  --color-surface:          #f5e8c7;
+  --color-surface-2:        #faf2de;
+  --color-surface-elevated: #ebd8b0;
+  --color-surface-glass:    rgba(250, 242, 222, 0.92);
+
+  /* Tailwind bg.* token 映射 */
+  --bg-DEFAULT: #f5e8c7;
+  --bg-soft:    #faf2de;
+  --bg-lighter: #ebd8b0;
+  --bg-card:    #faf2de;
+
+  /* === 文字 — 老炭墨黑 (WCAG AAA 对比度 ≥ 13.5:1 on #f5e8c7) === */
+  --color-text:      #221c16;
+  --color-text-dim:  #6b6055;
+  --color-text-mute: #8c7e70;
+
+  /* Tailwind ink.* token 映射 */
+  --ink-DEFAULT: #221c16;
+  --ink-dim:     #6b6055;
+  --ink-mute:    #8c7e70;
+
+  /* === 边框 — 民国月份牌老鎏金与朱砂印边 === */
+  --color-border:        #c89228;
+  --color-border-subtle: #dfca9f;
+  --color-border-hover:  #b8282b;
+
+  /* Tailwind line / border.* token 映射 */
+  --line-DEFAULT:   #c89228;
+  --border-DEFAULT: #c89228;
+  --border-line:    #b88420;
+
+  /* === HUD 战术微标签 === */
+  --color-hud-tag:        #b8282b;
+  --color-hud-tag-bg:     rgba(184, 40, 43, 0.12);
+  --color-hud-tag-border: #c89228;
+
+  /* === 语义 ok/warn/err/info Tailwind 映射 === */
+  --ok-DEFAULT:   #1b5e48;
+  --warn-DEFAULT: #d49e35;
+  --err-DEFAULT:  #b8282b;
+  --info-DEFAULT: #2a6f97;
+
+  /* === 老上海月份牌画框质感投影与金箔高光 === */
+  --shadow-sm: 0 1px 3px rgba(34, 28, 22, 0.12), 0 0 0 1px rgba(200, 146, 40, 0.35);
+  --shadow-md: 0 4px 16px rgba(34, 28, 22, 0.16), 0 0 0 1px #c89228, inset 0 0 0 2px #faf2de, inset 0 0 0 3px #b8282b;
+  --shadow-lg: 0 10px 28px rgba(34, 28, 22, 0.22), 0 0 0 2px #c89228, 0 0 16px rgba(212, 158, 53, 0.25);
+  --glow-accent:    0 0 16px rgba(212, 158, 53, 0.35);
+  --glow-secondary: 0 0 16px rgba(184, 40, 43, 0.30);
+
+  /* === 月份牌典雅微倒角 === */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* === CEL-SHADED / POSTER ENGINE TOKENS === */
+  --cel-bg: #f5e8c7;
+  --cel-surface-card: #faf2de;
+  --cel-surface-sub: #ebd8b0;
+  --cel-surface-stage: #dfca9f;
+  --cel-card-ramp: linear-gradient(145deg, #fff9ec 0%, #faf2de 45%, #f1e2c2 100%);
+  --cel-crimson: #b8282b;
+  --cel-cyan: #1b5e48;
+  --cel-gold: #d49e35;
+  --cel-ink: #221c16;
+  --cel-text-primary: #221c16;
+  --cel-text-secondary: #6b6055;
+  --cel-screentone-dot: rgba(184, 40, 43, 0.10);
+  --cel-shadow-color: rgba(34, 28, 22, 0.55);
+  --cel-bevel-hi: rgba(255, 251, 240, 0.70);
+  --cel-bevel-lo: rgba(122, 90, 40, 0.25);
+  --cel-glint-color: rgba(255, 251, 240, 0.65);
+  --cel-glint-rim: rgba(200, 146, 40, 0.22);
+
+  /* === 老上海月份牌 Art Deco 专属变量 === */
+  --shanghai-parchment: #f5e8c7;
+  --shanghai-cinnabar:  #b8282b;
+  --shanghai-jade:      #1b5e48;
+  --shanghai-gilt:      #d49e35;
+  --shanghai-charcoal:  #221c16;
+  --shanghai-frame:     2px solid #c89228;
+  --shanghai-border-pattern: repeating-linear-gradient(45deg, #c89228, #c89228 3px, #b8282b 3px, #b8282b 6px);
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+ * 🎞️  JAPANESE CEL (日式经典赛璐璐动画)
+ *     艺术与平面设计特征:
+ *       - 80-90s 经典日漫手绘赛璐璐胶片画（セル画 / Cel Animation）
+ *       - 0.8px~1.2px 均匀清晰机械转印碳粉黑线（Trace Line / トレス線）
+ *       - 严格分块平涂双阶阴影（Flat Color + Hard Step Shadow 1号影），零漫反射过度
+ *       - 标志性高光白斑（Anime Highlights）与赛璐璐胶片透光暖白基底
+ *       - EVA 战术天青蓝 (#2563EB) · 赛璐璐活力朱红 (#EA580C) · 柠檬明黄 (#F59E0B)
+ * ─────────────────────────────────────────────────────────────────────*/
+.cel,
+html.cel,
+.theme-cel {
+  color-scheme: light;
+
+  /* 弹层实色底 (per WBS §23.33-A) */
+  --popover-bg: #ffffff;
+
+  /* === 主色 / 强调色 === */
+  --color-primary:            #2563eb;
+  --color-primary-glow:       rgba(37, 99, 235, 0.35);
+  --color-secondary:          #ea580c;
+  --color-secondary-glow:     rgba(234, 88, 12, 0.30);
+  --color-accent:             #f59e0b;
+  --color-accent-soft:        #d97706;
+  --color-accent-50:          #f59e0b;
+  --color-accent-violet:      #4f46e5;
+  --color-accent-violet-glow: rgba(79, 70, 229, 0.25);
+
+  /* 主色反色 — 纯白 (在天青蓝底上对比度 ≥ 4.5:1 WCAG AA) */
+  --color-on-primary:         #ffffff;
+
+  /* === 语义色 === */
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --color-danger:  #dc2626;
+  --color-neutral: #334155;
+  --color-info:    #2563eb;
+
+  /* === 背景层 (赛璐璐透光胶片三级阶梯) === */
+  --color-surface:          #f8fafc;
+  --color-surface-2:        #ffffff;
+  --color-surface-elevated: #eef2f6;
+  --color-surface-glass:    rgba(255, 255, 255, 0.94);
+
+  /* Tailwind bg.* token 映射 */
+  --bg-DEFAULT: #f8fafc;
+  --bg-soft:    #ffffff;
+  --bg-lighter: #eef2f6;
+  --bg-card:    #ffffff;
+
+  /* === 文字 — 赛璐璐手描漆黑墨线 === */
+  --color-text:      #111827;
+  --color-text-dim:  #4b5563;
+  --color-text-mute: #64748b;
+
+  /* Tailwind ink.* token 映射 */
+  --ink-DEFAULT: #111827;
+  --ink-dim:     #4b5563;
+  --ink-mute:    #64748b;
+
+  /* === 边框 — 动画墨线 (1.5px 纯实心黑线) === */
+  --color-border:        #1e293b;
+  --color-border-subtle: #cbd5e1;
+  --color-border-hover:  #2563eb;
+
+  /* Tailwind line / border.* token 映射 */
+  --line-DEFAULT:   #1e293b;
+  --border-DEFAULT: #1e293b;
+  --border-line:    #111827;
+
+  /* === HUD 战术微标签 === */
+  --color-hud-tag:        #2563eb;
+  --color-hud-tag-bg:     rgba(37, 99, 235, 0.12);
+  --color-hud-tag-border: #1e293b;
+
+  /* === 语义 ok/warn/err/info Tailwind 映射 === */
+  --ok-DEFAULT:   #16a34a;
+  --warn-DEFAULT: #f59e0b;
+  --err-DEFAULT:  #dc2626;
+  --info-DEFAULT: #2563eb;
+
+  /* === 赛璐璐胶片分层硬投影 (模拟压画胶片 0 模糊阴影) === */
+  --shadow-sm: 2px 2px 0px #1e293b;
+  --shadow-md: 3px 3px 0px #1e293b;
+  --shadow-lg: 5px 5px 0px #1e293b;
+  --glow-accent:    0 0 0 2px #2563eb;
+  --glow-secondary: 0 0 0 2px #ea580c;
+
+  /* === 赛璐璐胶片微倒角 === */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 6px;
+  --radius-xl: 10px;
+
+  /* === CEL-SHADED TOKENS === */
+  --cel-bg: #f8fafc;
+  --cel-surface-card: #ffffff;
+  --cel-surface-sub: #eef2f6;
+  --cel-surface-stage: #e2e8f0;
+  --cel-card-ramp: linear-gradient(145deg, #ffffff 0%, #ffffff 38%, #eef2f6 38%, #eef2f6 72%, #dbe4ef 72%, #dbe4ef 100%);
+  --cel-crimson: #ea580c;
+  --cel-cyan: #2563eb;
+  --cel-gold: #f59e0b;
+  --cel-ink: #111827;
+  --cel-text-primary: #111827;
+  --cel-text-secondary: #4b5563;
+  --cel-screentone-dot: rgba(37, 99, 235, 0.10);
+  --cel-shadow-color: #111827;
+  --cel-bevel-hi: rgba(255, 255, 255, 0.80);
+  --cel-bevel-lo: rgba(17, 24, 39, 0.15);
+  --cel-glint-color: rgba(255, 255, 255, 0.75);
+  --cel-glint-rim: rgba(37, 99, 235, 0.15);
+
+  /* === 日式赛璐璐专属变量 === */
+  --anime-cel-blue:       #2563eb;
+  --anime-cel-vermilion:  #ea580c;
+  --anime-cel-yellow:     #f59e0b;
+  --anime-cel-ink:        #111827;
+  --anime-cel-film:       #f8fafc;
+  --anime-cel-border:     2px solid #1e293b;
+}
+

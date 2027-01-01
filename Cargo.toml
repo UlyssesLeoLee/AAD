@@ -1,0 +1,326 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/api",
+    "crates/application",
+    "crates/domain-agent",
+    "crates/domain-audit",
+    "crates/domain-automation",
+    "crates/domain-batch",
+    "crates/domain-board",
+    "crates/domain-collaboration",
+    "crates/domain-comment",
+    "crates/domain-context",
+    "crates/domain-development",
+    "crates/domain-feedback",
+    "crates/domain-identity",
+    "crates/domain-infrastructure",
+    # Phase INFRA-2A: bounded read-only Multipass inventory probe; no lifecycle commands.
+    "crates/multipass-adapter",
+    "crates/domain-integration",
+    "crates/domain-kms",
+    "crates/domain-local-runtime",
+    "crates/domain-notification",
+    "crates/domain-permission",
+    "crates/domain-planning",
+    "crates/domain-project",
+    "crates/domain-relation",
+    "crates/domain-scm",
+    "crates/domain-search",
+    "crates/domain-tenant",
+    "crates/domain-theme",
+    "crates/domain-validation",
+    "crates/domain-work-item",
+    "crates/domain-defect",
+    "crates/domain-workflow",
+    "crates/domain-workspace",
+    "crates/domain-worktree",
+    # Phase 9A: Rust-native, bounded Worktree Hook policy evaluator.
+    "crates/domain-hook",
+    # Phase W11-14 (2026-08-29) 新增 4 crate
+    "crates/domain-report",
+    "crates/domain-dashboard",
+    "crates/domain-form",
+    "crates/domain-ai",
+    # Phase 9F4E: isolated BI owner for durable Task event Inbox/facts.
+    "crates/bi-owner-runtime",
+    # WBS W8: bounded native durable-event receive adapter for the BI owner.
+    "crates/bi-native-event-adapter",
+    # Phase W17-W20 (2026-08-29) 新增 2 crate
+    "crates/domain-cli",
+    "crates/domain-agent-windows",
+    "crates/infrastructure",
+    "crates/run-owner-runtime",
+    # Phase 9F4D-3D6: platform-owned poison receipts and bounded encrypted quarantine payloads.
+    "crates/platform-messaging-runtime",
+    # Phase G 骨架:2026-08-28 新增 crates/star-cache (Cache 抽象 + InMemory + Redis stub)
+    "crates/star-cache",
+    # Phase D 骨架:2026-08-27 新增 3 crate
+    "crates/star-cli",
+    "crates/star-context",
+    # Phase F 骨架:2026-08-27 新增 crates/star-saga (Saga orchestrator + Q-003 跨域协调)
+    "crates/star-saga",
+    "crates/star-mcp",
+    # WBS 6.5.2 (2026-11-14) 新增 crates/sandboxd (Sandbox-as-a-Service 独立 daemon, per SRS-SANDBOX-002 / BD-SANDBOX-002 / DD-SANDBOX-002 / docs/architecture/SANDBOX-002.md)
+    "crates/sandboxd",
+    # nema-codec: 移植自 IDE1.0 (MIT 授权, per REUSE-MAP-COLLAB-SANDBOX-001 §4 v0.2 2026-11-14)
+    "crates/nema-codec",
+    # nema-codec-wasm: wasm-bindgen 绑定, 前端替换 lib/nema/nema.ts
+    "crates/nema-codec-wasm",
+    # ide-kernel: 移植自 IDE1.0 编辑内核 (权利人授权按 MIT 复用, per
+    # REUSE-MAP-COLLAB-SANDBOX-001 §4 v0.2 2026-11-14) — 星后端 /api/v1/ide/* 复用同一份编辑语义
+    "crates/ide-kernel",
+  "crates/ide-collab-core",
+  "crates/star-git-core",
+  "crates/sandtree-core",
+  "crates/physis-wasm",
+  "crates/argo-core",
+    # WBS 6.2 (2026-11-14) 新增 crates/star-agent-runtime (STAR Agent Runtime 双模式骨架, per SRS-STAR-AGENT-RUNTIME-001 / ADR-0044)
+    "crates/star-agent-runtime",
+    # Phase OPS-INTRY: 2026-09-08 新增 crates/star-ops (Ops Console MVP-骨架, per SRS-STAR-OPS-001.md v0.1)
+    "crates/star-ops",
+    # v0.38: PG 持久化 adapter (per WBS v0.37 §14.10.4 缺口 #4 app 端 PG 持久化, F-05b 立新工作项)
+    "crates/star-pg-adapter",
+    # Phase F 骨架: 2026-08-27 新增 crates/star-sa (4 Git Provider)
+    "crates/star-sa",
+    # Phase F 骨架:2026-08-27 新增 2 crate (SSE + Webhook)
+    "crates/star-sse",
+    "crates/star-webhook",
+    # Phase L 骨架: 2026-09-02 新增 crates/star-api-rest (Developer REST API, 22 路由 stub, 业务 P2 实装)
+    "crates/star-api-rest",
+    # RF-001 T1.3 落点: 2026-09-03 注册 crates/star-vcs (R-007 cache 层落点, 8/27 commit 48610ff2 落档 src/cache.rs 占位, 本 commit 新建 Cargo.toml + lib.rs)
+    "crates/star-vcs",
+    # Phase C.2 (T3.1) 启动: 2026-09-04 注册 crates/star-dto (跨域共享 DTO 类型, per HANDOFF-ST-001.md v0.8 §10, 跨 multi-sub-session 续)
+    "crates/star-dto",
+    # Phase G.1 (L0 派发 PoC) 启动: 2026-09-04 注册 crates/star-dispatcher (L0 派发层 + InMemory TaskQueue, per SRS-STAR-AGENT-RUNTIME-001 §G-1, v0.0.1 PoC stub)
+    "crates/star-dispatcher",
+    # ULYS-239 (2026-09-30, per docs/architecture/2026-09-29-upgrade/rust-app-end-research.md §3.2 P0): star-desktop Tauri 2.0 PoC P0 (Tauri 2.0 + 1 page board + 1 IPC command list_work_items, 守门 #7 0 unsafe + 守门 #19 0 动 V0.1 业务 logic)
+    "crates/star-desktop/src-tauri",
+    # Phase H.5 (Tree-sitter 引入) 启动: 2026-09-04 注册 crates/star-treesitter (5 语言 grammar + 符号提取, per `docs/architecture/2026-09-03-treesitter-worktree-graph/01-requirements.md` §1.4, v0.0.1 PoC)
+    "crates/star-treesitter",
+    # Phase H.6 (Task ↔ Worktree 1:1 绑定 + react-flow) 启动: 2026-09-04 注册 crates/star-taskgraph (TaskCard + Worktree + 1:1 binding + react-flow JSON 渲染, v0.0.1 PoC)
+    "crates/star-taskgraph",
+    # V2-1 (凭证管理层) 启动: 2026-09-04 注册 crates/star-credential (用户设置 UI 自填 → KMS 加密存储 → 运行时解密, 守门 #5 env 安全, 守门 #14 5 域 Lead CONTENT, 守门 #DB-13 W/T/M)
+    "crates/star-credential",
+    # OPT-NEXT-08 (2026-09-07 14:30 JST) added 4 crates (per ADR-0048 D41-D44)
+    "crates/domain-task",
+    "crates/domain-llm",
+    "crates/domain-mcp",
+    "crates/domain-tool",
+    # Phase G.1 (L0 SQLite 任务队列) 启动: 2026-09-07 注册 crates/star-taskqueue (SQLite WAL TaskQueue, per SRS-STAR-AGENT-RUNTIME-001 §G-1, 守门 #13 a W 派生, Mavis 临时代签 5 域 Lead 决策 per 9/3 11:35 JST 反转)
+    "crates/star-taskqueue",
+    # Phase W20-TS-AI-Terminal-Stack (ULYS-200, 2026-09-23 JST): terminal-stack crate (ScrollbackBuffer ring + SplitTree 数据层, per FR-ORCA-036 + §12 split pane 附加需求, MVP v0 = 内存 + JSON 序列化, 持久化与前端 UI 留 P1 followup)
+    "crates/terminal-stack",
+    # Phase W20-AV-AI-Vault-Domain (ULYS-157, 2026-09-23 JST): ai-vault crate (SearchPolicy + clear_search_index, per FR-ORCA-023/024 桌面索引控制 + Clear Index, spec v1.0 line 347-353, MVP v0 = local-only settings + idempotent clear)
+    "crates/ai-vault",
+    # Star Canvas platform service: health, readiness, version, and service metadata endpoints.
+    "crates/canvas-engine",
+    # Star Canvas domain service: health, readiness, version, and Canvas API endpoints.
+    "crates/domain-canvas",
+    # Star Canvas realtime service: HTTP health/metadata plus WebSocket collaboration endpoint.
+    "crates/canvas-realtime",
+    # Phase G.3 (EventBus + Mailbox) 启动: 2026-09-07 注册 crates/star-eventbus (in-process pub/sub + Mailbox 3 模式, 守门 #13 a L0 协调 派生)
+    "crates/star-eventbus",
+    # Phase G.5 (Tenant Quota) 启动: 2026-09-07 注册 crates/star-quota (compute / storage / LLM token 配额, 守门 #13 d M 派生 SCD Type 2 + 13 類 RLS)
+    "crates/star-quota",
+    # Phase G.6 (Memory Store) 启动: 2026-09-07 注册 crates/star-memory (短/长期 memory 分层, 守门 #13 W 短 TTL + T append-only 派生)
+    "crates/star-memory",
+    # Phase G.8 (Context Tiering) 启动: 2026-09-07 注册 crates/star-context-tiering (L0/L1/L2 上下文分层, per AGENTS §6.1)
+    "crates/star-context-tiering",
+    # Phase G.9 (Token Telemetry) 启动: 2026-09-07 注册 crates/star-telemetry (token 计量 + Prometheus 导出)
+    "crates/star-telemetry",
+    # Phase G.10 (Exclusion & Idempotency) 启动: 2026-09-07 注册 crates/star-mutex (DomainMutex trait + VersionCAS + PgAdvisoryLock + LockAuditLogger, per 2026-09-07 21:43 JST 用户发令"启动,开子代理和worktree并行处理", 守门 #13 a L0 协调 + #13 c/d RLS 13 类 + audit 必携)
+    "crates/star-mutex",
+    # Phase P3-C (2026-09-09) 新增 crates/arg (ARG Data Tier, per docs/design/DD-AGENT-RELATIONSHIP-001.md v0.1.1)
+    "crates/arg",
+    # ARG.2 (P3-C W2): 2026-09-10 新增 crates/arg-bridge (ARG Bridge Tier: MemgraphEventListener + LangGraphStateUpdater + PeriodFlushWorker + OfflineQueue, per docs/architecture/2026-09-03-arg/06-arg-02-arg-bridge.md v0.50, Mavis 临时代签 5 域 Lead 决策 per 9/3 11:35 JST 反转 + 守门 #13 a L0 协调 + 守门 #5 env 安全)
+    "crates/arg-bridge",
+    # ARG.3 (P3-C W3): 2026-09-10 新增 crates/arg-effect (ARG Effect Tier: ARGDispatchRouter / ARGContextInjector / ARGTrustEngine / ARGOutputEvaluator / ARGAchievementEngine + 10 套 challenges prompt + 8 拓扑 Cypher, per docs/architecture/2026-09-03-arg/07-arg-03-5-sa-impl.md v0.50, 守门 #1 v19 [P] 必先 `scripts/automation/arg_dispatch_test.py` + 守门 #7 0 unsafe + 守门 #13 跨域边强制 consults)
+    "crates/arg-effect",
+    # P3-D.6 (2026-09-10) 新增 crates/agent-domain (A1-A10 agent 管理 域 骨架, 阶段 1 基础 任务 1.1, per docs/implementation-plans/CANVAS-IMPL-PLAN-001.md v0.1 §3 + docs/design/DD-CANVAS-AGENT-001.md v0.1 §3.1, 守门 #1 v25 cargo test 单 crate 实证 2/2 PASS + 守门 #11 缺标比错标 serde/uuid/chrono/serde_json 全部已在 [workspace.dependencies] 现有 0 重复 + 守门 #19 v19 0 动 V0.1 任何代码)
+    "crates/agent-domain",
+    # P3-D.6 (2026-09-10) 新增 crates/canvas-collab (A12 多人编辑 域 骨架, 阶段 1 基础 任务 1.3, per docs/implementation-plans/CANVAS-IMPL-PLAN-001.md v0.1 §3 + docs/design/DD-CANVAS-AGENT-001.md v0.1 §3.1/§4.14 + DD-CANVAS-001.md v0.1.1 C-25/C-26, 5 struct + 1 enum + 6 UT, 0 业务方法 0 API 0 endpoint 留阶段 2/3 实装, 守门 #1 v25 cargo test 单 crate 实证 6/6 PASS + 守门 #11 缺标比错标 + 守门 #19 v19 0 动 V0.1)
+    # R3 (2026-09-11) 新增 crates/star-registry (Multica Runtime Registry Rust 阶段 1, per ADR-0027 R3 + plan-032 R3: 5 provider 探测 + MinVersion gate + StatusClassifier 4 档 + LoginShellResolver 30min TTL, 替代 scripts/automation/registry/*_v0_legacy.py legacy 兼容层, 守门 #1 v25 cargo test 单 crate 实证 + 守门 #7 0 unsafe + 守门 #11 缺标比错标 poisoned 不删标 + 守门 #5 env 安全 fingerprint 仅 env name 不读 value + 守门 #14 v4 Mavis 审核, Mavis 临时代签 5 域 Lead 决策 per 9/3 11:35 JST 反转 + 守门 #19 v19 0 动 V0.1 任何业务 logic)
+    # R4 (2026-09-12) 新增 crates/star-task (Multica Task Lifecycle 抽象层 Rust 阶段 1, per ADR-0027 R4 + plan-032 R4: 7 态状态机 (per DD-MULTICA-TASK-001 §4.1) + 5 reason session poison (per Multica poisoned.go:40-46, 1:1 派生) + 4 classify 函数 (hasPrefixFold/hasSuffixFold 1:1 派生) + 4 类 404 区分 (per Multica client.go:35-91) + review gate 3 checks (per SRS-MULTICA-TASK-001 FR-16 ~ FR-19) + WBS row schema 升级 (8 字段 per DD §7.5), 跟 star-taskqueue (SQLite WAL) / star-taskgraph (Task↔Worktree) 区分, 守门 #1 v25 cargo test 单 crate 实证 + 守门 #7 0 unsafe + 守门 #11 缺标比错标 poisoned 不删标 + 守门 #14 v4 Mavis 审核, Mavis 临时代签 5 域 Lead 决策 per 9/3 11:35 JST 反转 + 守门 #19 v19 0 动 V0.1 任何业务 logic)
+    # R5 (2026-09-12) 新增 crates/star-game (Agent 小游戏核心理念 PoC, per ADR-0027 R5 + plan-032 R5 🟢 MILESTONE: 6 维属性 (Health/Mana/XP+Level/SkillTree+Branch/Inventory/Cooldown) + 1 agent + 1 task 闭环 (assign → success/fail → level_up/restart) + GameBackend trait (Physis/GVPE 集成点) + MockBackend (阶段 1), 跟 star-task 跨域 (TaskId newtype 暂 local, R9 整合) 跟 star-registry 跨域 (5 域 Lead 真人内容由 Mavis 决定 per 9/11 23:11 JST 强化), 守门 #1 v25 cargo test 单 crate 实证 + 守门 #7 0 unsafe + 守门 #11 缺标比错标 poisoned 不删标 + 守门 #9 v27 cooldown 防 retry storm + 守门 #14 v4 Mavis 审核, Mavis 临时代签 5 域 Lead 决策 per 9/3 11:35 JST 反转 + 守门 #19 v19 0 动 V0.1 任何业务 logic)
+    # R6 (2026-09-12) 新增 crates/star-workflow (Jira-like 任务流 Rust 阶段 1, per ADR-0027 R6 + plan-032 R6: Workflow 状态机 (5 态: Open/InProgress/InReview/Done/Closed + 4 transition) + Issue (key + workflow + state + assignee + priority) + Comment + Attachment + Sprint + WorkflowEngine (transition 校验 + 评论/附件管理), 不用 Jira JQL 改 Rust enum+match, 不用 Jira plugin 体系改 Rust trait 抽象, 跟 star-task 7 态映射 (WBS row = Issue) + 跨域依赖 (cross-domain dependency), 守门 #1 v25 cargo test 单 crate 实证 + 守门 #7 0 unsafe + 守门 #11 缺标比错标 poisoned 不删标 + 守门 #14 v4 Mavis 审核, Mavis 临时代签 5 域 Lead 决策 per 9/3 11:35 JST 反转 + 守门 #19 v19 0 动 V0.1 任何业务 logic)
+    # R7 (2026-09-12) 新增 crates/star-canvas (Miro-like 实时白板 Rust 阶段 1, per ADR-0027 R7 + plan-032 R7: 5 ID newtype + Position3D/Size3D 3D 坐标 (per R5 依赖) + NodeKind (Rect/Text/Sticky/Image/Group) + Edge + Stroke + Cursor + Canvas struct + CanvasBackend trait (CRDT 集成点, 阶段 1 MockBackend no-op) + 6/6 UT 验证, 不用 Miro WebSocket 改 Rust actix-web+tokio-tungstenite (阶段 2+), 不用 Yjs/yrs CRDT 改 Rust trait 抽象 (阶段 1), 跟 star-workflow Issue 跨域 (IssueKey → CanvasNode 关联), 守门 #1 v25 cargo test 单 crate 实证 + 守门 #7 0 unsafe + 守门 #11 缺标比错标 poisoned 不删标 + 守门 #14 v4 Mavis 审核, Mavis 临时代签 5 域 Lead 决策 per 9/3 11:35 JST 反转 + 守门 #19 v19 0 动 V0.1 任何业务 logic)
+    # R8 (2026-09-12) 新增 crates/star-scheduler (MS Project-like 甘特/CPM Rust 阶段 1, per ADR-0027 R8 + plan-032 R8: 5 ID newtype + DependencyType enum (FS/SS/FF/SF) + Task + Dependency + Milestone + Resource + TaskAssignment + Schedule + Scheduler (CPM critical_path + topologically_sort + detect_cycles), 不用 MS Project 复杂 UI 改 Rust enum+match, 不用第三方 CPM 库改 Rust trait 抽象, 跟 star-task 7 态映射 (WBS row = Schedule Task) + 跟 star-workflow Issue 跨域 (IssueKey → ScheduleTask 关联), 守门 #1 v25 cargo test 单 crate 实证 + 守门 #7 0 unsafe + 守门 #11 缺标比错标 poisoned 不删标 + 守门 #14 v4 Mavis 审核, Mavis 临时代签 5 域 Lead 决策 per 9/3 11:35 JST 反转 + 守门 #19 v19 0 动 V0.1 任何业务 logic)
+    # R9 (2026-09-12) 新增 crates/shared-task (3 view 共享 Task schema Rust 整合层, per DD-SHARED-TASK-001 v0.1 §2 §3 §4: TaskId newtype (per Multica opaque ID 1:1 派生) + SharedTask struct 8 字段 (id/title/description/state/assignee/priority/issue_key/created_at) + TaskState enum 5 态 (Open/InProgress/InReview/Done/Closed per Jira 默认 workflow) + Priority enum 4 档 (Low/Medium(default)/High/Critical per Jira priority) + From 转换 (5 view → 共享 Task) + Into 转换 (共享 Task → 5 view), 跟 6 view crate (star-task/star-workflow/star-canvas/star-scheduler/star-game/canvas-collab) path dep 整合, 守门 #1 v25 cargo test 单 crate 实证 + 守门 #7 0 unsafe + 守门 #11 缺标比错标 poisoned 不删标 + 守门 #14 v4 Mavis 审核, Mavis 临时代签 5 域 Lead 决策 per 9/3 11:35 JST 反转 + 守门 #19 v19 0 动 V0.1 现有 6 view crate 业务 logic 仅加 From/Into + 1-2 UT each)
+    # R10 (2026-09-12) 新增 crates/leads (5 角色 Rust 化, per plan-032 R10 line 150-155 + DD-SHARED-TASK-001 §4.6 + §7 缺口 #8: enum Lead { Architecture/Sre/Platform/Reviewer/Pm } 5 域 Lead + trait DecisionAuthority 决策权威抽象 + struct LeadDecision 决策记录 + 5 个具体 Lead (ArchitectureLead/SreLead/PlatformLead/ReviewerLead/PmLead) 各自 impl DecisionAuthority + struct SignOffPanel 5 角色签字栏聚合 + 编译时保证 5 角色签字 = 5 域 Lead enum 必填 编译失败 = 漏签 + 5 域 Lead 真人内容由 Mavis 默认填 per 9/11 23:11 JST 强化 + 真人到位追溯 per 守门 #1 禁回溯叙事, 守门 #1 v25 cargo test 单 crate 实证 + 守门 #7 0 unsafe + 守门 #11 缺标比错标 + 守门 #14 v4 Mavis 审核, Mavis 临时代签 5 域 Lead 决策 per 9/3 11:35 JST 反转 + 守门 #19 v19 0 动 V0.1 任何业务 logic)
+    "crates/canvas-collab", "crates/star-registry", "crates/star-task", "crates/star-workflow", "crates/star-canvas", "crates/star-scheduler", "crates/shared-task", "crates/leads",
+    # Phase W20-AI-Worktree-Canvas (ULYS-57.1 T1, 2026-09-16): graph-core crate (per docs/implementation-plans/WORKTREE-CANVAS-IMPL-PLAN-001.md §4.1 + DD-WORKTREE-CANVAS-001.md §7/§8/§10)
+    "crates/graph-core",
+    # Phase W20-AI-Worktree-Canvas v1.3 (ULYS-158 + ULYS-177 合并, 2026-09-22 JST): worktree-canvas facade/aggregator crate re-exporting the 14 worktree-canvas sub-crates (per WORKTREE-CANVAS-IMPL-PLAN-001.md §0.1 + DD-WORKTREE-CANVAS-001.md §1.1 + 9/22 D-Boy 路径 C 自决: worktree-shared-dir 进入 facade, ConfigSource 走 FileBackedConfigSource 不依赖 Multica CLI)
+    "crates/worktree-canvas",
+    # Phase W20-AI-Worktree-Canvas (ULYS-158 + ULYS-177, 2026-09-22 JST): worktree-shared-dir crate (SharedDirResolver + 3 Source 聚合 + FileBackedConfigSource 直读 multica-config/config.json, per WORKTREE-CANVAS-IMPL-PLAN-001 §4.13 + DD-WORKTREE-CANVAS-001 §12/§24 + FR-ORCA-005..011)
+    "crates/worktree-shared-dir",
+    # ULYS-166 (ULYS-104.11, 2026-09-23): terminal-protocol — OSC 52 + Kitty Keyboard Protocol
+    # 协议层 (FR-ORCA-037/038), 与终端栈选型 (ULYS-164) 解耦, OSC 解析复用 ULYS-161.
+    "crates/terminal-protocol",
+    # Phase W20-AI-Worktree-Canvas (ULYS-57.1 T2, 2026-09-16): git-adapter crate (libgit2 + CLI fallback, per WORKTREE-CANVAS-IMPL-PLAN-001 §4.2 + DD-WORKTREE-CANVAS-001 §10)
+    "crates/git-adapter",
+    # Phase W20-AI-Worktree-Canvas (ULYS-57.1 T2, 2026-09-16): git-observer crate (fsnotify + 100ms debounce + 15 GitEvent, per WORKTREE-CANVAS-IMPL-PLAN-001 §4.2 + DD-WORKTREE-CANVAS-001 §11)
+    "crates/git-observer",
+    # Phase W20-AI-Worktree-Canvas (ULYS-57.3 T8, 2026-09-17): action-engine crate (18 Action + 3 类别 + 二次确认 + Idempotency 24h + Audit SCD Type 2 + RBAC 5 角色 + Retry 3 档, per WORKTREE-CANVAS-IMPL-PLAN-001 §4.8 + DD-WORKTREE-CANVAS-001 §18 + §42-§44)
+    "crates/action-engine",
+    # Phase W20-AI-Worktree-Canvas (ULYS-57.3 T9, 2026-09-17): event-bus crate (15 Event + 4 消费者 Graph/UI/Risk/Notification + 100ms 防抖 + Redis Streams abstraction, per WORKTREE-CANVAS-IMPL-PLAN-001 §4.9 + DD-WORKTREE-CANVAS-001 §19/§20 + D-EVENT-001 + NFR-REL-002 throughput 10k eps)
+    "crates/event-bus",
+    # Phase W20-AI-Worktree-Canvas (ULYS-57.3 T10, 2026-09-17): layout-engine crate (3 Layout dagre/d3-force/ELK + 3 切换阈值 + visualDistance log(n+1)*30 + Incremental Layout, per WORKTREE-CANVAS-IMPL-PLAN-001 §4.10 + DD-WORKTREE-CANVAS-001 §16/§31/§36 + D-LAYOUT-001 + NFR-PERF-002)
+    "crates/layout-engine",
+    # Phase W20-AI-Worktree-Canvas (ULYS-57.3 T11, 2026-09-17): query-engine crate (DSL Parser 6 关键字 + NL Translator + Cypher generation + cypher guard, per WORKTREE-CANVAS-IMPL-PLAN-001 §4.11 + DD-WORKTREE-CANVAS-001 §17/§28 + D-SEARCH-001 + FR-SEARCH-001..006 + NFR-SEC-002)
+    "crates/query-engine",
+    # Phase W20-AI-Worktree-Canvas (ULYS-57.3 T12, 2026-09-17): canvas-renderer crate (CanvasRenderer Trait + React-Flow 11.x adapter + LOD 3 级 + Viewport Virtualization + 5 View Mode + Focus N-hop, per WORKTREE-CANVAS-IMPL-PLAN-001 §4.12 + DD-WORKTREE-CANVAS-001 §11/§29/§30/§37 + D-CANVAS-001 + INV-WC-05/06/07 + NFR-PERF-002)
+    "crates/canvas-renderer",
+    # Phase W20-AI-Worktree-Canvas (ULYS-57.2 T3-T7, 2026-09-16): business core 5 crates
+    # T3 worktree-service (per DD-WORKTREE-CANVAS-001 §12 + INV-WC-01/02/03/08/09)
+    "crates/worktree-service",
+    # T4 risk-engine (per DD-WORKTREE-CANVAS-001 §13 + INV-WC-03)
+    "crates/risk-engine",
+    # T5 health-engine (per DD-WORKTREE-CANVAS-001 §14 + INV-WC-02)
+    "crates/health-engine",
+    # T6 agent-bridge (per DD-WORKTREE-CANVAS-001 §15 + INV-WC-10)
+    "crates/agent-bridge",
+    # T7 relationship-engine (per DD-WORKTREE-CANVAS-001 §13 + INV-WC-04)
+    "crates/relationship-engine",
+    # ULYS-235 (ULYS-104.20, 2026-09-30): relationship-engine-wasm crate (PoC, wasm-pack cdylib + rlib, per docs/architecture/2026-09-28-upgrade/rust-to-wasm-frontend-memory-research.md §3.2 P3: edge_kind_count + edge_kind_at + validate_edge_kind 暴露给浏览器, 复用 crates/relationship-engine + crates/graph-core, 守门 #1 v25 cargo test 单 crate 实证 + 守门 #7 0 unsafe + 守门 #11 缺标比错标 + 守门 #19 v19 0 动 V0.1 任何业务 logic)
+    "crates/relationship-engine-wasm",
+    # ULYS-229 (ULYS-104.19, 2026-09-29): query-engine-wasm crate (阶段 1 PoC, wasm-pack cdylib + rlib 双输出, per docs/architecture/2026-09-28-upgrade/rust-to-wasm-frontend-memory-research.md §3.1 P1: parse_dsl + validate_dsl + 6 keyword utility 暴露给浏览器, 复用 crates/query-engine 纯函数, 守门 #1 v25 cargo test 单 crate 实证 + 守门 #7 0 unsafe + 守门 #11 缺标比错标 + 守门 #19 v19 0 动 V0.1 任何业务 logic)
+    "crates/query-engine-wasm",
+    # ULYS-228 (ULYS-104.18, 2026-09-29): layout-engine-wasm crate (阶段 1 PoC, wasm-pack cdylib + rlib 双输出, per docs/architecture/2026-09-28-upgrade/rust-to-wasm-frontend-memory-research.md §3.1 P0: pick_algorithm + visual_distance 暴露给浏览器, 复用 crates/layout-engine 纯函数, 守门 #1 v25 cargo test 单 crate 实证 + 守门 #7 0 unsafe + 守门 #11 缺标比错标 + 守门 #19 v19 0 动 V0.1 任何业务 logic)
+    "crates/layout-engine-wasm",
+]
+exclude = ["target", "crates/platform-messaging-proto", "crates/sqlx-sqlite-stub"]
+
+# sqlx-sqlite stub (2026-11-16, RUSTSEC-2026-0459 修复的一部分):
+# sqlx 0.8.6 将 sqlx-sqlite 声明为 optional 依赖并钉死 libsqlite3-sys =0.30.1;
+# 本 workspace 无任何成员启用 sqlx 的 sqlite feature (该 optional 依赖从不参与编译),
+# 但它写入 Cargo.lock 后与 rusqlite 0.41 的 libsqlite3-sys 0.39 冲突 (cargo links
+# = "sqlite3" 唯一性约束), 且 0.30.1 留在 lock 会让 cargo-deny 持续命中
+# RUSTSEC-2026-0459。详见 crates/sqlx-sqlite-stub/Cargo.toml 头部说明。
+[patch.crates-io]
+sqlx-sqlite = { path = "crates/sqlx-sqlite-stub" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"  # T1.5 step 3/3 完成 (per WBS-001-refactor.md §1 T1.5): 全 workspace missing_docs 补全后 warn→deny
+rust_2018_idioms = { level = "deny", priority = -1 }  # T1.5 step 2/3 完成
+unreachable_pub = "deny"  # T1.5 step 1/3 (per WBS-001-refactor.md §1 T1.5): cargo check --workspace --lib -j 4 验证 0 err, 32.27s (per 9/3 AGENTS §4.1 v19 实证, -j 4 workaround 修正旧 "cargo workspace 互锁" 诊断)
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.99.1"
+authors = ["Star Team"]
+license = "LicenseRef-Proprietary"
+publish = false
+repository = "https://github.com/UlyssesLeoLee/Star"
+
+[workspace.dependencies]
+# 异步运行时与异步 trait
+tokio = { version = "1.40", features = ["full"] }
+async-nats = { version = "0.50.0", default-features = false, features = ["jetstream", "ring"] }
+async-trait = "0.1"
+# Native Rust durable transport gRPC contract (D19); MIT / Apache-2.0 crates, Rust 1.88+.
+tonic = { version = "0.14.6", default-features = false, features = ["transport", "router", "tls-ring", "tls-connect-info", "codegen"] }
+# WebSocket HTTP server (per ULYS-222 P1-C — terminal-stack WebSocket protocol layer 依赖)
+# 0.8 选型跟 crates/api 守门 #48 一致
+axum = { version = "0.8", features = ["ws", "macros"] }
+# tokio-stream for broadcast::Receiver Stream impl (per crates/api/arg/sse_hub 模式)
+tokio-stream = "0.1"
+# G-1 r2d2-memgraph (per WBS §14.15 跨 session 续, v0.81 落地 stub path)
+r2d2 = "0.8"
+# r2d2-memgraph = "0.1"  # TODO: 等 r2d2-memgraph crate 落地后启用 (G-1 完整实装)
+# JWT 鉴权 (per §14.12 IV OAuth2 + JWT 拍板 2026-09-09 19:20 JST)
+jsonwebtoken = { version = "12", features = ["rust_crypto"] }
+
+# 序列化
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# HTTP / 流式 (w21 http_client real-mode)
+reqwest = { version = "0.12", default-features = false, features = ["stream", "json", "rustls-tls"] }
+bytes = "1"
+futures-util = "0.3"
+
+# 错误
+thiserror = "2"
+anyhow = "1"
+
+# ID / 时间
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", default-features = false, features = ["serde", "clock"] }
+# Schedule recurrence parser and bundled IANA timezone database are pinned for replay.
+cron = "=0.17.0"
+chrono-tz = "=0.10.4"
+
+# 数据库(Phase 2 使用,骨架阶段仅 workspace 声明,infrastructure crate 引用)
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json", "macros"] }
+
+# Tracing
+tracing = "0.1"
+
+# Embedded key-value store (per ARG.2 OfflineQueue, 守门 #13 a W 派生)
+sled = "0.34"
+
+# 加密(Phase F webhook 签名验证使用)
+sha2 = "0.11"
+hmac = "0.13"
+hex = "0.4"
+
+# Regex (per OPT-NEXT-06-code-stub §3.4 domain-form + domain-search 实装)
+regex = "1"
+
+# Serial test execution (per ULYS-194 9/24 rebase fix — env-var mutating tests 跨 #[tokio::test] 串行化)
+serial_test = "3"
+
+# Benchmark (per R9 阶段 3 5 milestone benchmark, per plan-032 §4.2)
+criterion = { version = "0.8", features = ["html_reports"] }
+
+# ECS (per R5 阶段 3 ECS 实际 + task lifecycle 集成, per plan-032 R5 阶段 3)
+# hecs 选型: per 守门 v28 推荐项 hecs 轻量 ~50KB vs bevy_ecs 完整 ~500KB, PoC 阶段选 hecs (Rust 优先 + 简单 API + 单线程)
+hecs = "0.11"
+
+# Valkey / Redis client (per spec/cache/01 §2.3 + spec/cache/01 §2.3 选型决定 2026-09-10 23:41 JST)
+# redis-rs 0.27+ 协议 100% 兼容 Valkey, tokio-comp + connection-manager features
+# Phase G+ 启用于 crates/star-cache/src/valkey_backend.rs
+redis = { version = "1.7", default-features = false, features = ["tokio-comp", "connection-manager"] }
+
+# === ULYS-57.1 T1-T2 (2026-09-16) 新增 4 dep ===
+# git2: libgit2 Rust binding (per DD-WORKTREE-CANVAS-001 §10 + D-GIT-001 + NFR-REL-001 Git 不可变)
+# notify: cross-platform fs file watcher (per DD §11 Git Observer fsnotify)
+git2 = "0.21"
+notify = "9"
+# tempfile: 测试用临时目录 (per 守门 #11 缺标比错标 — 阶段 1 测试用)
+tempfile = "3"
+# libgit2-sys 锁版本 (per issue 风险段: libgit2 跨平台差异 — 锁 libgit2-sys 0.18+)
+libgit2-sys = "0.18"
+
+# === ULYS-212 (A9 完善 — 真实 OS spawn 适配, FR-ORCA-001/004 + NFR-ORCA-001) ===
+# process-wrap: 跨平台 process group / session / Job Object safe wrapper
+# (ProcessSession = setsid + new group + leader; 用于 Linux setsid)
+# v10 API: process-session feature 提供 ProcessSession struct + pre_spawn hook
+process-wrap = { version = "10", default-features = false, features = ["std", "process-session", "tokio1"] }
+# nix: Unix-only safe wrapper for libc::killpg / libc::setsid / signal 0 探测
+nix = { version = "0.29", default-features = false, features = ["signal", "process"] }
+# win32job: Windows Job Object safe API (CreateJobObjectW / AssignProcessToJobObject / terminate)
+win32job = "2"
+
+# === WASM bindings (per rust-to-wasm-frontend-memory-research.md §3.1 P0 PoC) ===
+# wasm-bindgen: Rust ↔ JS 标准 binding (per https://rustwasm.github.io/docs/wasm-bindgen/)
+# 0.2.x 选型 (per session 内 PR #228 研究: 0.2.92+ 兼容 web-sys 0.3 + js-sys 0.3)
+wasm-bindgen = "0.2"
+# wasm-bindgen-test: 浏览器/wasm runtime 测试 (跑 `wasm-pack test --node`)
+wasm-bindgen-test = "0.2"
+# js-sys: Rust ↔ JS 互操作 (Array + Promise + etc., per wasm-bindgen convention)
+js-sys = "0.3"
+# serde-wasm-bindgen: 类型安全 JS↔Rust 传值 (本期未用, 但留作 layout-engine 二进制接口)
+serde-wasm-bindgen = "0.6"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[profile.dev]
+opt-level = 0
+debug = 1

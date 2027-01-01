@@ -1,0 +1,153 @@
+# Star image promotion: dev to staging for the three maintained Canvas backend services.
+# Images are selected by immutable semantic-version tags; runtime deployment remains in
+# deploy/star-canvas-services-k3s.yaml. This manifest does not provision VMs or clusters.
+# Private GHCR reads require a separately provisioned image credential in the Kargo Project
+# namespace, labeled kargo.akuity.io/cred-type: image. Never commit its credential values.
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  name: star
+# Kargo v1.12.1 的 Project CRD **无 spec 字段** (live CRD 实测: root properties
+# 仅 apiVersion/kind/metadata/status)。promotionPolicies 已迁移到同 ns 内的
+# ProjectConfig (namespaced), 需要时再加本文件末尾的资源。
+# apply 后 Kargo 自动创建同名 `star` namespace —— 下面所有资源都放那里。
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# Warehouse: 监听镜像仓库, 按 interval 轮询产出 Freight (不可变版本单元)
+# required: interval, subscriptions
+#
+# subscriptions 每项: 恰好一个"类型字段"(image / git / chart) + 可选 name。
+# 注意 items 标了 x-kubernetes-preserve-unknown-fields, 结构错只有 webhook 拦。
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: star-services
+  namespace: star
+spec:
+  interval: 5m
+  subscriptions:
+    # Keep registry coordinates and the three published Canvas services aligned with
+    # .github/workflows/publish-star-canvas-services.yml and the K3s manifest.
+    - name: star-canvas-engine
+      image:
+        repoURL: ghcr.io/ulyssesleolee/star-canvas-engine
+        # SemVer 是默认策略; constraint 支持 ^ / ~ / 范围表达式
+        imageSelectionStrategy: SemVer
+        constraint: '>=0.1.0'
+        # 仅接受严格三段式版本 tag (x.y.z), 排除 latest / 分支名 / 短 sha
+        # 数组类型 (v0.2 实测: []string)
+        allowTagsRegexes:
+          - '^\d+\.\d+\.\d+$'
+    - name: star-domain-canvas
+      image:
+        repoURL: ghcr.io/ulyssesleolee/star-domain-canvas
+        imageSelectionStrategy: SemVer
+        constraint: '>=0.1.0'
+        allowTagsRegexes:
+          - '^\d+\.\d+\.\d+$'
+    - name: star-canvas-realtime
+      image:
+        repoURL: ghcr.io/ulyssesleolee/star-canvas-realtime
+        imageSelectionStrategy: SemVer
+        constraint: '>=0.1.0'
+        allowTagsRegexes:
+          - '^\d+\.\d+\.\d+$'
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# Stage: dev — 自动晋级, 带观察期
+# required: requestedFreight (数组, per CRD schema 实测)
+#   每项结构: { origin: {kind, name}, sources: {requiredSoakTime, stages} }
+#   ⚠️ origin.kind **只能是 Warehouse** (per CRD enum 实测) —— Stage 之间的
+#      晋级不是靠 origin.kind: Stage, 而是靠本 Stage 的 sources.stages 声明
+#      "只接受来自哪个上游 Stage 的 Freight" (Freight 传递链模型)。
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: dev
+  namespace: star
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: star-services
+      sources:
+        # 观察期: 刚产出的 Freight 先等 5m 再考虑晋级, 避免瞬时发布
+        requiredSoakTime: 5m
+  promotionTemplate:
+    spec:
+      # 内置 step 名称依据 kargo v1.12.1 源码树反推 (git_cloner.go / git_commiter.go /
+      # git_pusher.go -> git-clone / git-commit / git-push), 非猜测。
+      # ⚠️ 各 step 的 `config` **内部**字段名未经官方 promotion step 参考表逐项核对
+      #    (见文末「唯一残留的不确定面」)。server dry-run 校验不到这一层。
+      steps:
+        - uses: kargo.akuity.io/git-clone
+          config:
+            repoURL: https://github.com/UlyssesLeoLee/Star
+            checkout:
+              - branch: deploy/dev
+                fromBranch: main
+            path: ./.kargo
+        - uses: kargo.akuity.io/git-commit
+          config:
+            path: ./.kargo
+            message: "chore(kargo): promote freight to dev"
+        - uses: kargo.akuity.io/git-push
+          config:
+            remote: origin
+            branch: deploy/dev
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# Stage: staging — 从 dev 订阅, 需人工审批
+#
+# 第二阶段扩展 (staging → prod) 时, 在 `star` ns 内加同名的 ProjectConfig
+# (名字须与 Project 一致):
+#   apiVersion: kargo.akuity.io/v1alpha1
+#   kind: ProjectConfig
+#   metadata: { name: star, namespace: star }
+#   spec:
+#     promotionPolicies:
+#       - stageSelector: { name: dev }
+#         autoPromotionEnabled: true
+#       - stageSelector: { name: staging }
+#         autoPromotionEnabled: false        # 人工审批
+#   以及 Argo Rollouts Analysis 门禁
+#   (挂载点: Stage.spec.verification.analysisTemplates, per CRD schema 实测)
+#   参考 ADR-0054 §6.2 待办 #4
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: staging
+  namespace: star
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: star-services
+      sources:
+        # Freight 传递链: 只接受经由 dev Stage 晋级后的 Freight,
+        # 而非直接从 Warehouse 拉最新版本 (per CRD schema 实测: sources.stages 为 string 数组)
+        stages:
+          - dev
+        requiredSoakTime: 15m
+  promotionTemplate:
+    spec:
+      steps:
+        - uses: kargo.akuity.io/git-clone
+          config:
+            repoURL: https://github.com/UlyssesLeoLee/Star
+            checkout:
+              - branch: deploy/staging
+                fromBranch: deploy/dev
+            path: ./.kargo
+        - uses: kargo.akuity.io/git-commit
+          config:
+            path: ./.kargo
+            message: "chore(kargo): promote freight to staging"
+        - uses: kargo.akuity.io/git-push
+          config:
+            remote: origin
+            branch: deploy/staging

@@ -1,0 +1,29 @@
+[package]
+# 2026-10-05 (per cargo-deny 实跑): 标记为 private, 使 cargo-deny 的
+# allow-wildcard-paths 生效, 并允许恢复 bans.wildcards = "deny"。
+# 本仓 crate 无 crates.io 发布意图。详见 PHASE-CD-SELECTION-REPORT.md §3 缺口 #6。
+publish = false
+name = "star-memory"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "STAR Memory Store (Phase G.6) — 短/长期 memory 分层, W 短 TTL + T append-only 派生"
+
+# G.6 (per `docs/briefs/next-session/OPT-NEXT-04-phase-g.md` §3.6):
+# - 短/长期 memory 分层 (per SRS-001 §3)
+# 守门 #13 W/T 派生:
+# - short_term (ring buffer): W (短 TTL, eviction 自动)
+# - long_term (key-value): T (append-only 审计, 物理删除禁止)
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+tokio = { workspace = true }
+thiserror = { workspace = true }
+async-trait = { workspace = true }
+
+[lints]
+workspace = true

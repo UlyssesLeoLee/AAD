@@ -1,0 +1,9 @@
+{
+  "task_id": "smoke-dispatcher-001",
+  "agent": "worker",
+  "brief_path": "D:\\Star\\.worktrees\\wt-p-b5\\docs\\briefs\\smoke\\smoke-dispatcher-001.md",
+  "started_at": 1788284592.7092988,
+  "finished_at": null,
+  "exit_code": null,
+  "status": "pending"
+}

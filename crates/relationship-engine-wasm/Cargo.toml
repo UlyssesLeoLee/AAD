@@ -1,0 +1,39 @@
+[package]
+# 2026-10-05 (per cargo-deny 实跑): 标记为 private, 使 cargo-deny 的
+# allow-wildcard-paths 生效, 并允许恢复 bans.wildcards = "deny"。
+# 本仓 crate 无 crates.io 发布意图。详见 PHASE-CD-SELECTION-REPORT.md §3 缺口 #6。
+publish = false
+name = "relationship-engine-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Relationship Engine WASM wrapper — 浏览器端 n-hop BFS + EdgeKind 校验 (per docs/architecture/2026-09-28-upgrade/rust-to-wasm-frontend-memory-research.md §3.2 P3)"
+
+[lib]
+name = "relationship_engine_wasm"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+# 守门 #11 缺标比错标: 所有 dep 来自 [workspace.dependencies]
+wasm-bindgen = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+# 复用现有 relationship-engine crate + graph-core EdgeKind
+relationship-engine = { path = "../relationship-engine" }
+graph-core = { path = "../graph-core" }
+uuid = { workspace = true }
+
+[dev-dependencies]
+wasm-bindgen-test = { workspace = true }
+
+[lints]
+workspace = true
+
+# 守门 #7: workspace 全局 forbid unsafe_code
+# 守门 #11: 缺标比错标
+# 守门 #13: W/T/M (本期仅算法, 不涉及 DB 表, 无 W/T/M 分类)

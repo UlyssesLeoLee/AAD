@@ -1,0 +1,172 @@
+# Agent / IDE runtime
+/.claude/
+/.multica/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.iml
+
+# Rust (future)
+/target/
+/target-*/
+**/target/
+**/target-*/
+# ULYS-212 worktree 期间(mmap bug workaround)使用 CARGO_TARGET_DIR=target-ulys-212,
+# 避免 cargo 跨 worktree 互锁(per 守门 #1 v19)+ Windows mmap bug(per cargo 1.98.1 mmap)
+# 跨 worker 各自的 scope 命名(target-ulys-{issue_id})
+**/*.rs.bk
+
+# Logs
+*.log
+
+# Python cache (per 2026-09-04 TMO-04 实装, scripts/automation/ + tests/ 不入库)
+__pycache__/
+*.pyc
+*.pyo
+
+# Temporary backup
+*.bak
+docs.untracked.bak/
+
+# Secrets / env (per 2026-08-27 env-var safety rule)
+.env
+.env.*
+!.env.example
+
+# v0.89 P0-4 Stage 3.5 platform_admin password secret workflow (per v0.88 已知缺口 (b))
+# - .env.star-platform-admin-password 已被 .env.* 通配覆盖 (P0-4 阶段占位, P2 阶段由 scripts/secrets/platform_admin_password_gen.py 生成)
+# - *.sealed.yaml.tmp: P2 阶段 sealed-secrets CLI 加密中间文件 (kubeseal 临时输出)
+# - 真正的 SealedSecret 已加密, 可入 git (per bitnami-labs/sealed-secrets 设计, 加密后才入 git)
+*.sealed.yaml.tmp
+
+# Nested worktrees (managed by `git worktree`, not part of source tree)
+/.worktrees/
+
+# RustGameServer (RGS) ops scripts accidentally copied into Star root - not part of Star
+# Keep .ps1/.sh/.py from RGS scratch space out of Star history
+# (Staging area for cleanup: see STAR-UNTRACKED-CLEANUP-REPORT.md v0.1)
+/.scratch/
+/check_wt.ps1
+/wt_check_remaining.ps1
+/wt_clean.ps1
+/wt_clean2.ps1
+/wt_clean3.ps1
+/wt_clean_failed.ps1
+/cluster_ops_check.sh
+/cluster_ops_log.sh
+/db_url_check.ps1
+/debug_match.py
+/fetch_log.py
+/fetch_log2.sh
+/fetch_log3.sh
+/force_clean.sh
+/hpa_rebuild.py
+/patch_probe.py
+/patch_probe2.py
+/patch_probe_exec.py
+/patch_tcp.py
+/restart_wt.sh
+
+# 根目录源素材 (per 2026-08-29 favicon 替换 commit 80a2295: icon.png 已优化成 4 个 size 入 frontend/, 根目录源文件不再入 git)
+/icon.png
+/_ARCHIVED_resize_icon.py
+/seed_5db.sh
+/seed_5db_v2.sh
+/sign_raci.py
+/sign_raci2.py
+
+# 临时审计脚本 (一次性 Node 脚本, 跑完就丢, 不入 git)
+# 例: scripts/_audit-kanban-drift.mjs (per 2026-08-31 12:05 JST)
+scripts/_*.mjs
+
+# Python pycache
+__pycache__/
+*.pyc
+
+# Historical accidentally-committed blank files at repo root
+# (per 2026-09-05 cleanup: Module/PG were 0-byte placeholders from
+#  ab47337 'chore: update Cargo.lock' + a04c4c1 '903' pre-2026 commits;
+#  deleted in same commit. Keep this block to prevent regression.)
+/Module
+/PG
+
+# Runtime data (per 2026-09-09 散落 dirty 整理, 守门 #11 缺标比错标: 不入 git)
+/data/
+
+# Disposable Schedule 9F3 PostgreSQL clusters and validation logs.
+/.cache/phase9f3-schedule/
+
+
+# Transient v0.93 docs sync helper (per 守门 #5 v2 + 守门 #1 v19 batched approach)
+_v093_*.md
+# Transient v0.99.1 docs sync helper (per 守门 #5 v2 + 守门 #1 v19 batched approach)
+_v0991_*.md
+# Transient v0.24 WBS row scratch (per 2026-09-10 A.5 housekeeping, content already in WBS)
+_v024_*.md
+# Transient v0.32 registry row scratch (per 2026-09-10 Phase C housekeeping, content already in registry.md)
+_v032_*.md
+# Transient v0.99.7 WBS row scratch (per 2026-09-10 cross-session housekeeping, content already in WBS)
+_v0997_*.md
+# Transient v0.63 obsolete recruitment one-shot helper (per 2026-09-10 A.5 housekeeping, already executed e053447)
+_v063_*.py
+# Pytest status.json artifacts (per 2026-09-10 A.5 housekeeping, test_*.status.json from dispatcher hook tests, status="deferred")
+docs/briefs/test_*.status.json
+target-232/
+
+# ULYS-154 PR-1 (cargo-tarpaulin 覆盖率输出, 仅作 workflow artifact, 不入库)
+coverage/
+coverage-*/
+
+# Session 内 worktree artifacts (per 2026-09-27 + 2026-09-28 session 实装):
+# - cargo-tarpaulin workflow output (0_cargo-tarpaulin (workspace, advisory).txt)
+# - run<id>.zip + run<id>/ : workflow run artifacts
+# - ghcr-secret.yaml : k3s rollout GHCR pull secret
+# - k3s-rollout.sh / patch_probe.sh / rollout_canvas.sh : k3s deploy scripts (per PR #161-#169 deploy/canvas-game-k3s.yaml rollout)
+# - setup-k3s-registries.sh / wait_k3s.sh : k3s cluster setup helpers
+# - start-canvas-game.bat / 启动 canvas-game.bat : Windows entry scripts (per session 内 + Desktop 复制)
+/0_cargo-tarpaulin*.txt
+/cargo-tarpaulin*.txt
+/cargo-tarpaulin*/
+/run*.zip
+/run[0-9]*/
+/ghcr-secret.yaml
+/k3s-rollout.sh
+/patch_probe.sh
+/rollout_canvas.sh
+/setup-k3s-registries.sh
+/wait_k3s.sh
+/start-canvas-game.bat
+/启动*.bat
+/deploy/_local_*
+# Disposable Engineering Run directory compiler/DDL verification artifacts.
+/.cache/engineering-run-directory/
+
+# Tauri v2 generated JSON schemas (regenerated from app config/capabilities).
+/crates/star-desktop/src-tauri/gen/schemas/
+
+# Isolated, bounded merge review scratch data
+/.cache/dev-converge-20261004/
+
+.vercel
+.env*
+0
+.coverage
+server.err
+
+.vercel
+.env*

@@ -1,0 +1,197 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`mock snapshot (lock fixture output) > COST_SERIES stable 1`] = `
+[
+  {
+    "day": "Mon",
+    "usd": 9.4,
+  },
+  {
+    "day": "Tue",
+    "usd": 11.2,
+  },
+  {
+    "day": "Wed",
+    "usd": 8.7,
+  },
+  {
+    "day": "Thu",
+    "usd": 13.1,
+  },
+  {
+    "day": "Fri",
+    "usd": 12.48,
+  },
+  {
+    "day": "Sat",
+    "usd": 6.3,
+  },
+  {
+    "day": "Sun",
+    "usd": 4.2,
+  },
+]
+`;
+
+exports[`mock snapshot (lock fixture output) > KANBAN_COLUMNS stable 1`] = `
+[
+  "todo",
+  "in_progress",
+  "review",
+  "done",
+]
+`;
+
+exports[`mock snapshot (lock fixture output) > MOCK_AGENTS stable 1`] = `
+[
+  {
+    "id": "ag-001",
+    "last_active": "2 min ago",
+    "name": "Ulysses-CLI",
+    "role": "root / architect",
+    "status": "active",
+  },
+  {
+    "id": "ag-002",
+    "last_active": "5 min ago",
+    "name": "Physis-builder",
+    "role": "rust / physics",
+    "status": "in_progress",
+  },
+  {
+    "id": "ag-003",
+    "last_active": "1 h ago",
+    "name": "Star-frontend",
+    "role": "react / nextjs",
+    "status": "paused",
+  },
+  {
+    "id": "ag-004",
+    "last_active": "12 min ago",
+    "name": "Doc-scribe",
+    "role": "docs / adr",
+    "status": "active",
+  },
+  {
+    "id": "ag-005",
+    "last_active": "23 min ago",
+    "name": "Review-bot",
+    "role": "ci / review",
+    "status": "failed",
+  },
+]
+`;
+
+exports[`mock snapshot (lock fixture output) > MOCK_KPI stable 1`] = `
+[
+  {
+    "hint": "mock aggregated",
+    "label": "Cost (24h)",
+    "tone": "warn",
+    "value": "$12.48",
+  },
+  {
+    "hint": "input 0.78M / output 0.46M",
+    "label": "Tokens (24h)",
+    "tone": "info",
+    "value": "1.24M",
+  },
+  {
+    "hint": "completed 74 / in_progress 13",
+    "label": "Tasks (24h)",
+    "tone": "ok",
+    "value": 87,
+  },
+  {
+    "hint": "ci_failed 2 / failed 1",
+    "label": "Errors (24h)",
+    "tone": "err",
+    "value": 3,
+  },
+]
+`;
+
+exports[`mock snapshot (lock fixture output) > MOCK_NOTIFS stable 1`] = `
+[
+  {
+    "ago": "2 分钟前",
+    "body": "请你评审 · Agent A 提交了关系权重实现，验证 2/2 通过，等待人工闸门放行",
+    "id": "n-001",
+    "kind": "review_requested",
+    "read": false,
+    "subject": "PR #44 TASK-143 关系权重",
+  },
+  {
+    "ago": "15 分钟前",
+    "body": "Agent B：自环判定已补，需要确认是否输出完整环路径",
+    "id": "n-002",
+    "kind": "feedback_question",
+    "read": false,
+    "subject": "评论 TASK-142 BFS 环检测",
+  },
+  {
+    "ago": "1 小时前",
+    "body": "Worktree 已回退到 dev 基线",
+    "id": "n-003",
+    "kind": "merge_conflict",
+    "read": false,
+    "subject": "通知 wt-context-cache 已回退",
+  },
+  {
+    "ago": "3 小时前",
+    "body": "评审请求 · 与 dev 基线冲突，需要人工确认保留哪一侧",
+    "id": "n-004",
+    "kind": "merge_conflict",
+    "read": false,
+    "subject": "fix/cache-ttl 有 2 处冲突待解决",
+  },
+  {
+    "ago": "昨天",
+    "body": "通知 Physis / GVPE · 测试阶段开始，请确认验收入口",
+    "id": "n-005",
+    "kind": "agent_decision_required",
+    "read": false,
+    "subject": "LANE auth-refactor 进入 P6",
+  },
+  {
+    "ago": "5 小时前",
+    "body": "typecheck exit 1 — see log",
+    "id": "n-006",
+    "kind": "ci_failed",
+    "read": true,
+    "subject": "CI failed: Star-frontend #117",
+  },
+  {
+    "ago": "1 小时前",
+    "body": "ag-002 Physis-builder hit $4.00/$5.00 daily cap",
+    "id": "n-007",
+    "kind": "budget_alert",
+    "read": true,
+    "subject": "Agent 预算 80% 已用",
+  },
+  {
+    "ago": "2 小时前",
+    "body": "ag-005 reported feedback required, lease paused",
+    "id": "n-008",
+    "kind": "policy_violation",
+    "read": true,
+    "subject": "Policy violation: INV-FB-02",
+  },
+  {
+    "ago": "23 分钟前",
+    "body": "@Ulysses review required (5 files, +420 -118)",
+    "id": "n-009",
+    "kind": "review_requested",
+    "read": true,
+    "subject": "Review: feat/w2-gantt → main",
+  },
+  {
+    "ago": "2 天前",
+    "body": "Total $87.42 across 5 agents (down 12% vs last week)",
+    "id": "n-010",
+    "kind": "budget_alert",
+    "read": true,
+    "subject": "Weekly cost summary",
+  },
+]
+`;

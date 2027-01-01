@@ -1,0 +1,29 @@
+[package]
+# 2026-10-05 (per cargo-deny 实跑): 标记为 private, 使 cargo-deny 的
+# allow-wildcard-paths 生效, 并允许恢复 bans.wildcards = "deny"。
+# 本仓 crate 无 crates.io 发布意图。详见 PHASE-CD-SELECTION-REPORT.md §3 缺口 #6。
+publish = false
+name = "star-dto"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Star 跨域共享 DTO 类型 (T3.1, per HANDOFF-ST-001.md v0.8 §10)"
+# v0.0.1 (T3.1 跨 sub-session 续): stub only, 4 强类型 ID 重导出 + ActorContext alias
+# v0.1.0 (T3.1 收官): 22 domain-* DTO 全量 re-export + Saga 跨域事件 DTO
+# v0.2.0 (ULYS-206 PI-6, 2026-09-23): JSON Delta 协议 (`delta` mod) — 7 ops (r/s/d/a/t/p/m) for star-taskgraph react-flow 增量同步
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }  # v0.2.0 (ULYS-206 PI-6): JsonValue type alias for delta::Op
+sha2 = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+star-context = { path = "../star-context" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

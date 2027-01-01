@@ -1,0 +1,35 @@
+[package]
+# 2026-10-05 (per cargo-deny 实跑): 标记为 private, 使 cargo-deny 的
+# allow-wildcard-paths 生效, 并允许恢复 bans.wildcards = "deny"。
+# 本仓 crate 无 crates.io 发布意图。详见 PHASE-CD-SELECTION-REPORT.md §3 缺口 #6。
+publish = false
+name = "risk-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "AI Worktree Graph Canvas — Risk Engine: V1 Git Status + V2 Diff Overlap + 11 Risk types + Health integration (ULYS-57.2 T4, per DD-WORKTREE-CANVAS-001 §13 + §35 + INV-WC-03 + D-RISK-001)"
+
+[lib]
+name = "risk_engine"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+async-trait = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+tokio = { workspace = true }
+futures-util = { workspace = true }
+
+graph-core = { path = "../graph-core" }
+git-adapter = { path = "../git-adapter" }
+
+[dev-dependencies]
+tokio = { workspace = true }
+
+[lints]
+workspace = true
