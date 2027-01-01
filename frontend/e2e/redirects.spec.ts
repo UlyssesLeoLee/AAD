@@ -136,7 +136,7 @@ describe("redirects: legacy 20 routes → 4 panels", () => {
   });
 
   it("/ is NOT in the next.config.js redirect list (case 8, default)", () => {
-    // The root path is handled by app/page.tsx (redirect → /inbox), not
+    // The root path is handled by app/page.tsx (redirect → /cad), not
     // by next.config.js. Asserting the absence here is what makes the
     // "default" branch of the redirect map well-defined.
     expect(REDIRECTS_BY_SOURCE.has("/")).toBe(false);

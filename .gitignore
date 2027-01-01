@@ -170,3 +170,8 @@ server.err
 
 .vercel
 .env*
+
+# AAD local runtime data and generated CAD outputs
+/.aad-data/
+/.aad-demo-data/
+/output/

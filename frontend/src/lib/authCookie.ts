@@ -10,10 +10,12 @@ MERGE (self)-[:DEFINES]->(exp)
 
 export const SESSION_EXP_COOKIE = "star_auth_exp";
 
-const PUBLIC_PREFIXES = ["/login", "/invitations", "/offline"] as const;
+const PUBLIC_PREFIXES = ["/login", "/invitations", "/offline", "/cad"] as const;
 
 export function isPublicAuthPath(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
+  // AAD 根路径公开，由 app/page.tsx 重定向到 /cad 工作台；其余 Star 内部路径仍需登录。
+  if (pathname === "/") return true;
   return PUBLIC_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );

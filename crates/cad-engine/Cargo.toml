@@ -1,0 +1,34 @@
+[package]
+publish = false
+name = "cad-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "AAD drawing/sketch-to-CAD engine — DXF/PDF vector extraction, PNG/BMP/PGM CV detection, multimodal LLM vision, regularization and multi-CAD exporters"
+
+[lints]
+workspace = true
+
+[dependencies]
+domain-cad = { path = "../domain-cad" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+async-trait = { workspace = true }
+tokio = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+reqwest = { workspace = true }
+base64 = "0.22"
+png = { workspace = true }
+flate2 = "1.1"
+sha2 = { workspace = true }
+hex = { workspace = true }
+regex = { workspace = true }
+domain-llm = { path = "../domain-llm" }
+
+[dev-dependencies]
+tempfile = { workspace = true }

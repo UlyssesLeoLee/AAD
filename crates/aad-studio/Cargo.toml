@@ -1,0 +1,45 @@
+[package]
+publish = false
+name = "aad-studio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "AAD Studio — Star project/workflow/NEMA/action-engine orchestration and REST/CLI service for AI CAD drafting"
+
+[lints]
+workspace = true
+
+[lib]
+name = "aad_studio"
+path = "src/lib.rs"
+
+[[bin]]
+name = "aad"
+path = "src/main.rs"
+
+[dependencies]
+domain-cad = { path = "../domain-cad" }
+cad-engine = { path = "../cad-engine" }
+domain-project = { path = "../domain-project" }
+domain-workflow = { path = "../domain-workflow" }
+nema-codec = { path = "../nema-codec" }
+action-engine = { path = "../action-engine" }
+domain-llm = { path = "../domain-llm" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+async-trait = { workspace = true }
+tokio = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+axum = { workspace = true }
+tower-http = { version = "0.6", features = ["cors"] }
+base64 = "0.22"
+clap = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+reqwest = { workspace = true }

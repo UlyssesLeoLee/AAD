@@ -43,7 +43,7 @@ export function proxy(req: NextRequest) {
 
   if (pathname === "/") {
     const dest = req.nextUrl.clone();
-    dest.pathname = authed ? "/inbox" : "/login";
+    dest.pathname = "/cad";
     dest.search = "";
     return NextResponse.redirect(dest, 307);
   }

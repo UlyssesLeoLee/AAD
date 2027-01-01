@@ -7,6 +7,7 @@ const APP_DIR = path.resolve(process.cwd(), "src", "app");
 
 const STANDALONE_ROUTE_ALLOWLIST = new Set([
   "/",
+  "/cad",
   "/login",
   "/offline",
   "/invitations/accept",

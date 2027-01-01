@@ -68,7 +68,7 @@ describe("auth auto-login retention & proxy gate", () => {
     const reqRoot = new NextRequest("https://star-ca.vercel.app/");
     const resRoot = proxy(reqRoot);
     expect(resRoot.status).toBe(307);
-    expect(resRoot.headers.get("location")).toBe("https://star-ca.vercel.app/login");
+    expect(resRoot.headers.get("location")).toBe("https://star-ca.vercel.app/cad");
 
     const reqInbox = new NextRequest("https://star-ca.vercel.app/inbox");
     const resInbox = proxy(reqInbox);
@@ -89,7 +89,7 @@ describe("auth auto-login retention & proxy gate", () => {
     });
     const validRes = proxy(validReq);
     expect(validRes.status).toBe(307);
-    expect(validRes.headers.get("location")).toBe("https://star-ca.vercel.app/inbox");
+    expect(validRes.headers.get("location")).toBe("https://star-ca.vercel.app/cad");
 
     const scriptReq = new NextRequest("https://star-ca.vercel.app/scripts/install-local-backend.ps1");
     const scriptRes = proxy(scriptReq);

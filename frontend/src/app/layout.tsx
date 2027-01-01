@@ -35,9 +35,9 @@ import { AuthGate } from "@/components/auth/AuthGate";
 const fontClassName = "font-sans-jp";
 
 export const metadata: Metadata = {
-  title: "Star — Vibe Coding Work Management",
+  title: "AAD — AI Auto Drafting 智能 CAD 自动制作系统",
   description:
-    "Star Platform — Control Plane for 25-module Vibe Coding Work Management SaaS",
+    "AAD Studio — 基于 Star 项目治理内核的 AI CAD 自动制图、校审与 CAXA/PLM 交付平台",
   // Icon 全部来自根目录 icon.png (per 2026-08-29 19:01 JST 拍板), Next.js 14 自动从 src/app/icon.png 生成 favicon
   icons: {
     icon: [
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Star",
+    title: "AAD",
   },
   formatDetection: { telephone: false },
 };

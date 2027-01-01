@@ -50,6 +50,7 @@ import {
   Brain,
   MessageSquareText,
   ShieldCheck,
+  Ruler,
 } from "lucide-react";
 
 export type ModuleCategory =
@@ -171,6 +172,17 @@ export function getCategoryStyles(category: ModuleCategory): CategoryStyle {
 }
 
 export const ALL_MODULES: ModuleDefinition[] = [
+  {
+    id: "cad-studio",
+    label: "CAD 自动制图",
+    code: "CAD",
+    href: "/cad",
+    category: "work",
+    categoryLabel: "AAD Studio",
+    description: "AAD 设计图/手画图转 CAD，沿用 Star 项目、Lane、工作流审批与 .nema 规约",
+    icon: Ruler,
+    isCore: true,
+  },
   // ── Core Workspaces ──────────────────────────────────────────────
   {
     id: "inbox",
@@ -557,7 +569,7 @@ export const NAV_GROUPS: Record<NavGroupId, string[]> = {
   // 全局组 (per artifact: 左栏底部 全局)
   "home-personal": ["inbox", "agents", "analytics", "prototype", "memory"],
   // 项目与工作流类
-  project: ["projects", "issues", "worktree", "review"],
+  project: ["projects", "issues", "worktree", "review", "cad-studio"],
   // 视图: 保留的子视图与专项看板
   view: ["timeline", "backlog", "refactor", "prototype"],
   // 管理 → 组织
