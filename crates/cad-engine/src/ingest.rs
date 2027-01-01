@@ -1,8 +1,20 @@
 use crate::error::CadEngineError;
 use domain_cad::{Entity, Point2, SourceKind, LAYER_HIDDEN, LAYER_OUTLINE, LAYER_THIN};
 use flate2::read::ZlibDecoder;
+use regex::Regex;
+use roxmltree::{Document, Node};
 use sha2::{Digest, Sha256};
 use std::io::{Cursor, Read};
+use std::sync::OnceLock;
+
+/// Maximum number of pixels accepted for a decoded raster image (memory guard).
+const MAX_RASTER_PIXELS: u64 = 36_000_000;
+/// Maximum width or height in pixels accepted for a decoded raster image.
+const MAX_RASTER_DIM: u32 = 16_384;
+/// Maximum encoded byte size accepted for a single raster image.
+const MAX_RASTER_INPUT_BYTES: usize = 64 * 1024 * 1024;
+/// Maximum number of diagnostic DXF text clues appended to `ingest_notes`.
+const MAX_DXF_TEXT_CLUES: usize = 12;
 
 /// Grayscale raster image (row-major, 0 = black ink, 255 = white background).
 #[derive(Debug, Clone, Default)]
@@ -101,6 +113,22 @@ impl IngestedSource {
                 src.ingest_notes.push(format!("跳过暂不支持的 {skipped} 个 DXF 图元（如 SPLINE/HATCH/INSERT，保留已提取主体几何）"));
             }
             src.ingest_notes.push("DXF 矢量图元按精确几何导入，无像素识别误差".to_string());
+            let clues = extract_dxf_text_clues(&text);
+            if !clues.is_empty() {
+                src.ingest_notes.extend(clues);
+                src.ingest_notes.push("DXF 文本线索仅供人工校审参考，未据此推断或新增几何".to_string());
+            }
+            return Ok(src);
+        }
+
+        if ext == "svg" || looks_like_svg(bytes) {
+            let text = String::from_utf8(bytes.to_vec())
+                .map_err(|e| CadEngineError::Decode(format!("SVG 不是 UTF-8: {e}")))?;
+            let (entities, notes) = parse_svg(&text)?;
+            src.mime = "image/svg+xml".into();
+            src.source_kind = SourceKind::VectorExchange;
+            src.vector_entities = entities;
+            src.ingest_notes = notes;
             return Ok(src);
         }
 
@@ -140,10 +168,21 @@ impl IngestedSource {
             return Ok(src);
         }
 
-        if ext == "jpg" || ext == "jpeg" || ext == "webp" {
-            src.mime = if ext == "webp" { "image/webp" } else { "image/jpeg" }.into();
+        if ext == "jpg"
+            || ext == "jpeg"
+            || ext == "webp"
+            || bytes.starts_with(&[0xFF, 0xD8, 0xFF])
+            || (bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP")
+        {
+            let is_webp = ext == "webp"
+                || (bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP");
+            src.mime = if is_webp { "image/webp" } else { "image/jpeg" }.into();
             src.source_kind = SourceKind::HandSketch;
-            src.ingest_notes.push("JPEG/WebP 图片将交由多模态视觉大模型识别（本地离线 CV 支持 PNG/BMP/PGM）".into());
+            src.raster = Some(decode_image_raster(bytes, if is_webp { "WebP" } else { "JPEG" })?);
+            src.ingest_notes.push(format!(
+                "{} 已离线解码为 8 位灰度图并进入本地确定性 CV（无需视觉大模型 API Key）",
+                if is_webp { "WebP" } else { "JPEG" }
+            ));
             return Ok(src);
         }
 
@@ -162,7 +201,7 @@ impl IngestedSource {
         }
 
         Err(CadEngineError::UnsupportedFormat(format!(
-            "扩展名 .{ext} 或文件头无法识别；支持 dxf/pdf/png/bmp/pgm/jpg/jpeg/webp/json/txt"
+            "扩展名 .{ext} 或文件头无法识别；支持 dxf/svg/pdf/png/bmp/pgm/jpg/jpeg/webp/json/txt"
         )))
     }
 
@@ -183,6 +222,52 @@ fn looks_like_json(bytes: &[u8]) -> bool {
     t.starts_with('{') || t.starts_with('[')
 }
 
+fn looks_like_svg(bytes: &[u8]) -> bool {
+    let t = String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]);
+    let head = t.trim_start_matches('\u{feff}').trim_start();
+    head.starts_with("<svg") || head.starts_with("<?xml") && head.contains("<svg")
+}
+
+fn check_raster_limits(width: u32, height: u32) -> Result<(), CadEngineError> {
+    if width == 0 || height == 0 || width > MAX_RASTER_DIM || height > MAX_RASTER_DIM {
+        return Err(CadEngineError::Decode(format!(
+            "栅格尺寸 {width}×{height} 超出上限 {MAX_RASTER_DIM}"
+        )));
+    }
+    if u64::from(width) * u64::from(height) > MAX_RASTER_PIXELS {
+        return Err(CadEngineError::Decode(format!(
+            "栅格像素数 {} 超出上限 {MAX_RASTER_PIXELS}，拒绝分配",
+            u64::from(width) * u64::from(height)
+        )));
+    }
+    Ok(())
+}
+
+/// Decode JPEG/WebP/BMP/PNG bytes offline with the `image` crate into 8-bit grayscale.
+fn decode_image_raster(bytes: &[u8], label: &str) -> Result<RasterImage, CadEngineError> {
+    if bytes.len() > MAX_RASTER_INPUT_BYTES {
+        return Err(CadEngineError::Decode(format!(
+            "{label} 文件 {} 字节超出上限 {MAX_RASTER_INPUT_BYTES}",
+            bytes.len()
+        )));
+    }
+    let (width, height) = image::ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|e| CadEngineError::Decode(format!("{label} 格式探测失败: {e}")))?
+        .into_dimensions()
+        .map_err(|e| CadEngineError::Decode(format!("{label} 读取尺寸失败: {e}")))?;
+    check_raster_limits(width, height)?;
+    let decoded = image::load_from_memory(bytes)
+        .map_err(|e| CadEngineError::Decode(format!("{label} 解码失败: {e}")))?;
+    let luma = decoded.to_luma8();
+    let (w, h) = luma.dimensions();
+    Ok(RasterImage {
+        width: w,
+        height: h,
+        gray: luma.into_raw(),
+    })
+}
+
 fn mime_for_ext(ext: &str) -> &'static str {
     match ext {
         "png" => "image/png",
@@ -190,6 +275,7 @@ fn mime_for_ext(ext: &str) -> &'static str {
         "jpg" | "jpeg" => "image/jpeg",
         "webp" => "image/webp",
         "dxf" => "application/dxf",
+        "svg" => "image/svg+xml",
         "pdf" => "application/pdf",
         "json" => "application/json",
         _ => "application/octet-stream",
@@ -407,11 +493,15 @@ pub fn dxf_escape_text(value: &str) -> String {
 }
 
 fn decode_png(bytes: &[u8]) -> Result<RasterImage, CadEngineError> {
+    if bytes.len() > MAX_RASTER_INPUT_BYTES {
+        return Err(CadEngineError::Decode("PNG 文件超出大小上限".into()));
+    }
     let mut decoder = png::Decoder::new(Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = decoder
         .read_info()
         .map_err(|e| CadEngineError::Decode(format!("PNG read_info failed: {e}")))?;
+    check_raster_limits(reader.info().width, reader.info().height)?;
     let buf_size = reader
         .output_buffer_size()
         .ok_or_else(|| CadEngineError::Decode("PNG 尺寸超出可分配缓冲".into()))?;
@@ -450,6 +540,9 @@ fn decode_png(bytes: &[u8]) -> Result<RasterImage, CadEngineError> {
 }
 
 fn decode_bmp(bytes: &[u8]) -> Result<RasterImage, CadEngineError> {
+    if bytes.len() > MAX_RASTER_INPUT_BYTES {
+        return Err(CadEngineError::Decode("BMP 文件超出大小上限".into()));
+    }
     if bytes.len() < 54 || &bytes[0..2] != b"BM" {
         return Err(CadEngineError::Decode("BMP 文件头不完整".into()));
     }
@@ -470,7 +563,8 @@ fn decode_bmp(bytes: &[u8]) -> Result<RasterImage, CadEngineError> {
         return Err(CadEngineError::Decode(format!("不支持 {bpp} bpp BMP，支持 8/24/32 位")));
     }
     let row_bytes = ((width as usize * bpp as usize + 31) / 32) * 4;
-    if data_offset + row_bytes * height as usize > bytes.len() {
+    check_raster_limits(width, height)?;
+    if data_offset.saturating_add(row_bytes.saturating_mul(height as usize)) > bytes.len() {
         return Err(CadEngineError::Decode("BMP 像素数据截断".into()));
     }
     let mut gray = vec![0u8; (width * height) as usize];
@@ -539,7 +633,8 @@ fn decode_pgm(bytes: &[u8]) -> Result<RasterImage, CadEngineError> {
         return Err(CadEngineError::Decode("PGM 尺寸或 maxval 超限".into()));
     }
     pos += 1; // single whitespace separator after maxval
-    let need = (w * h) as usize;
+    check_raster_limits(w, h)?;
+    let need = (w as usize).saturating_mul(h as usize);
     if tokens[0] == "P5" {
         if pos + need > bytes.len() {
             return Err(CadEngineError::Decode("PGM 像素数据不足".into()));
@@ -565,6 +660,777 @@ fn decode_pgm(bytes: &[u8]) -> Result<RasterImage, CadEngineError> {
         gray.truncate(need);
         Ok(RasterImage { width: w, height: h, gray })
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+struct SvgView {
+    /// Millimetres per SVG user unit along X.
+    sx: f64,
+    /// Millimetres per SVG user unit along Y.
+    sy: f64,
+    /// viewBox origin X in user units.
+    vb_x: f64,
+    /// viewBox origin Y in user units.
+    vb_y: f64,
+    /// viewBox width in user units.
+    vb_w: f64,
+    /// viewBox height in user units.
+    vb_h: f64,
+}
+
+impl SvgView {
+    /// Map an SVG user-space point (Y-down) into CAD millimetre space (Y-up).
+    fn point(&self, frame: SvgFrame, x: f64, y: f64) -> Point2 {
+        let ux = x * frame.kx + frame.tx;
+        let uy = y * frame.ky + frame.ty;
+        Point2::new(
+            (ux - self.vb_x) * self.sx,
+            (self.vb_y + self.vb_h - uy) * self.sy,
+        )
+    }
+
+    /// Uniform millimetre scale used for circle radii and stroke widths.
+    fn radius_scale(&self, frame: SvgFrame) -> f64 {
+        ((self.sx * frame.kx).abs() + (self.sy * frame.ky).abs()) * 0.5
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+struct SvgFrame {
+    tx: f64,
+    ty: f64,
+    kx: f64,
+    ky: f64,
+}
+
+impl Default for SvgFrame {
+    fn default() -> Self {
+        Self {
+            tx: 0.0,
+            ty: 0.0,
+            kx: 1.0,
+            ky: 1.0,
+        }
+    }
+}
+
+struct SvgWalker {
+    view: SvgView,
+    entities: Vec<Entity>,
+    notes: Vec<String>,
+    skipped: usize,
+    bg_rects: usize,
+    flattened_curves: usize,
+    unsupported_transform: bool,
+}
+
+/// Parse a leading SVG numeric value (ignoring an optional unit suffix).
+fn svg_number(raw: Option<&str>) -> Option<f64> {
+    let s = raw?.trim();
+    let end = s
+        .find(|c: char| !c.is_ascii_digit() && !matches!(c, '.' | '+' | '-' | 'e' | 'E'))
+        .unwrap_or(s.len());
+    let v = s[..end].parse::<f64>().ok()?;
+    v.is_finite().then_some(v)
+}
+
+/// Parse an SVG length into `(value, mm_per_unit)`.
+fn svg_length(raw: &str) -> Option<(f64, f64)> {
+    let s = raw.trim();
+    let num = svg_number(Some(s))?;
+    let unit = s
+        .find(|c: char| !c.is_ascii_digit() && !matches!(c, '.' | '+' | '-' | 'e' | 'E'))
+        .map(|i| s[i..].trim().to_ascii_lowercase())
+        .unwrap_or_default();
+    let mm_per_unit = match unit.as_str() {
+        "" => 1.0, // bare engineering SVG coordinates are treated as mm
+        "mm" => 1.0,
+        "cm" => 10.0,
+        "in" => 25.4,
+        "pt" => 25.4 / 72.0,
+        "pc" => 25.4 / 6.0,
+        "px" => 25.4 / 96.0,
+        _ => return None,
+    };
+    Some((num, mm_per_unit))
+}
+
+fn parse_view_box(raw: &str) -> Option<(f64, f64, f64, f64)> {
+    let nums: Vec<f64> = raw
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|s| !s.is_empty())
+        .filter_map(|s| s.parse::<f64>().ok())
+        .take(4)
+        .collect();
+    if nums.len() == 4 && nums[2] > 0.0 && nums[3] > 0.0 && nums.iter().all(|v| v.is_finite()) {
+        Some((nums[0], nums[1], nums[2], nums[3]))
+    } else {
+        None
+    }
+}
+
+fn svg_view(root: Node<'_, '_>, notes: &mut Vec<String>) -> Result<SvgView, CadEngineError> {
+    let vb = root.attribute("viewBox").and_then(parse_view_box);
+    let w = root.attribute("width").and_then(svg_length);
+    let h = root.attribute("height").and_then(svg_length);
+    let (vb_x, vb_y, vb_w, vb_h, sx, sy) = match (vb, w, h) {
+        (Some((vx, vy, vw, vh)), Some((wm, wu)), Some((hm, hu))) => {
+            let sx = wm * wu / vw;
+            let sy = hm * hu / vh;
+            (vx, vy, vw, vh, sx, sy)
+        }
+        (Some((vx, vy, vw, vh)), Some((wm, wu)), None) => {
+            let s = wm * wu / vw;
+            (vx, vy, vw, vh, s, s)
+        }
+        (Some((vx, vy, vw, vh)), None, Some((hm, hu))) => {
+            let s = hm * hu / vh;
+            (vx, vy, vw, vh, s, s)
+        }
+        (Some((vx, vy, vw, vh)), None, None) => (vx, vy, vw, vh, 1.0, 1.0),
+        (None, Some((wv, wu)), Some((hv, hu))) => (0.0, 0.0, wv, hv, wu, hu),
+        (None, _, _) => {
+            notes.push("SVG 未声明 viewBox/width/height，按 1 用户单位 = 1 mm 且 Y 轴翻转导入".into());
+            (0.0, 0.0, 0.0, 0.0, 1.0, 1.0)
+        }
+    };
+    if !sx.is_finite() || !sy.is_finite() || sx <= 0.0 || sy <= 0.0 || sx > 10_000.0 || sy > 10_000.0 {
+        return Err(CadEngineError::Decode("SVG viewBox/尺寸比例非法".into()));
+    }
+    notes.push(format!(
+        "SVG 矢量图元按毫米精确导入（viewBox 归一化 {sx:.4}×{sy:.4} mm/单位，Y 轴翻转）；曲线按折线近似，未支持 CSS 样式表/渐变/嵌入位图"
+    ));
+    Ok(SvgView {
+        sx,
+        sy,
+        vb_x,
+        vb_y,
+        vb_w,
+        vb_h,
+    })
+}
+
+fn svg_layer(node: Node<'_, '_>, stroke_width_mm: f64) -> String {
+    for attr in ["data-layer", "class", "id"] {
+        if let Some(raw) = node.attribute(attr) {
+            let tokens: Vec<&str> = raw
+                .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                .filter(|s| !s.is_empty())
+                .collect();
+            if let Some(tok) = tokens.iter().find(|t| {
+                matches!(
+                    t.to_ascii_uppercase().as_str(),
+                    "OUTLINE" | "THIN" | "CENTER" | "HIDDEN" | "DIM" | "FRAME" | "TITLE"
+                )
+            }) {
+                return map_layer_name(tok);
+            }
+            let up = raw.to_ascii_uppercase();
+            if up.contains("CENTER")
+                || up.contains("HIDDEN")
+                || up.contains("DASH")
+                || up.contains("中心")
+                || up.contains("虚线")
+                || up.contains("THIN")
+                || up.contains("细实")
+                || up.contains("DIM")
+                || up.contains("尺寸")
+                || up.contains("标注")
+            {
+                return map_layer_name(raw);
+            }
+        }
+    }
+    if stroke_width_mm > 0.0 && stroke_width_mm <= 0.3 {
+        LAYER_THIN.to_string()
+    } else {
+        LAYER_OUTLINE.to_string()
+    }
+}
+
+fn parse_svg_frame(raw: Option<&str>, notes: &mut bool) -> Option<SvgFrame> {
+    let raw = raw?;
+    let mut frame = SvgFrame {
+        kx: 1.0,
+        ky: 1.0,
+        ..SvgFrame::default()
+    };
+    let mut matched = false;
+    let re = transform_regex();
+    for caps in re.captures_iter(raw) {
+        let op = caps.get(1)?.as_str().to_ascii_lowercase();
+        let args: Vec<f64> = caps
+            .get(2)
+            .map(|m| {
+                m.as_str()
+                    .split(|c: char| c.is_whitespace() || c == ',')
+                    .filter(|s| !s.is_empty())
+                    .filter_map(|s| s.parse::<f64>().ok())
+                    .collect()
+            })
+            .unwrap_or_default();
+        match (op.as_str(), args.first().copied(), args.get(1).copied()) {
+            ("translate", Some(dx), dy) => {
+                frame.tx += dx;
+                frame.ty += dy.unwrap_or(0.0);
+                matched = true;
+            }
+            ("scale", Some(sx), sy) => {
+                frame.kx *= sx;
+                frame.ky *= sy.unwrap_or(sx);
+                matched = true;
+            }
+            _ => {}
+        }
+    }
+    if !matched && !raw.trim().is_empty() {
+        *notes = true;
+    }
+    Some(frame)
+}
+
+fn transform_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?i)(translate|scale)\s*\(([^)]*)\)").expect("valid SVG transform regex")
+    })
+}
+
+fn compose_frame(parent: SvgFrame, extra: SvgFrame) -> SvgFrame {
+    SvgFrame {
+        tx: parent.tx + extra.tx * parent.kx,
+        ty: parent.ty + extra.ty * parent.ky,
+        kx: parent.kx * extra.kx,
+        ky: parent.ky * extra.ky,
+    }
+}
+
+fn walk_svg_node(node: Node<'_, '_>, frame: SvgFrame, w: &mut SvgWalker) {
+    let local = node.tag_name().name();
+    let extra = parse_svg_frame(node.attribute("transform"), &mut w.unsupported_transform)
+        .unwrap_or_default();
+    let frame = compose_frame(frame, extra);
+    let stroke_width = svg_number(node.attribute("stroke-width"))
+        .unwrap_or(0.0)
+        * w.view.radius_scale(frame);
+    let layer = svg_layer(node, stroke_width);
+
+    match local {
+        "g" | "svg" | "a" => {
+            for child in node.children().filter(|n| n.is_element()) {
+                walk_svg_node(child, frame, w);
+            }
+        }
+        "line" => {
+            if let (Some(x1), Some(y1), Some(x2), Some(y2)) = (
+                svg_number(node.attribute("x1")),
+                svg_number(node.attribute("y1")),
+                svg_number(node.attribute("x2")),
+                svg_number(node.attribute("y2")),
+            ) {
+                let a = w.view.point(frame, x1, y1);
+                let b = w.view.point(frame, x2, y2);
+                if a.distance_to(b) > 1e-6 {
+                    w.entities.push(Entity::line(a, b, &layer));
+                }
+            } else {
+                w.skipped += 1;
+            }
+        }
+        "circle" => {
+            if let (Some(cx), Some(cy), Some(r)) = (
+                svg_number(node.attribute("cx")),
+                svg_number(node.attribute("cy")),
+                svg_number(node.attribute("r")),
+            ) {
+                let radius = r * w.view.radius_scale(frame);
+                if radius > 1e-6 {
+                    w.entities.push(Entity::circle(
+                        w.view.point(frame, cx, cy),
+                        radius,
+                        &layer,
+                    ));
+                }
+            } else {
+                w.skipped += 1;
+            }
+        }
+        "rect" => {
+            let x = svg_number(node.attribute("x")).unwrap_or(0.0);
+            let y = svg_number(node.attribute("y")).unwrap_or(0.0);
+            let rw = svg_number(node.attribute("width")).unwrap_or(0.0);
+            let rh = svg_number(node.attribute("height")).unwrap_or(0.0);
+            if rw <= 0.0 || rh <= 0.0 {
+                w.skipped += 1;
+                return;
+            }
+            let fill = node.attribute("fill").unwrap_or("none").trim();
+            let stroke = node.attribute("stroke").unwrap_or("none").trim();
+            let covers_canvas = w.view.vb_w > 0.0
+                && w.view.vb_h > 0.0
+                && x <= w.view.vb_x + 0.5
+                && y <= w.view.vb_y + 0.5
+                && x + rw >= w.view.vb_x + w.view.vb_w - 0.5
+                && y + rh >= w.view.vb_y + w.view.vb_h - 0.5;
+            if covers_canvas && fill != "none" && (stroke == "none" || stroke.is_empty()) {
+                w.bg_rects += 1;
+                return;
+            }
+            let pts = vec![
+                w.view.point(frame, x, y),
+                w.view.point(frame, x + rw, y),
+                w.view.point(frame, x + rw, y + rh),
+                w.view.point(frame, x, y + rh),
+            ];
+            w.entities.push(Entity::Polyline {
+                points: pts,
+                closed: true,
+                layer,
+            });
+        }
+        "polyline" | "polygon" => {
+            if let Some(raw) = node.attribute("points") {
+                let nums: Vec<f64> = raw
+                    .split(|c: char| c.is_whitespace() || c == ',')
+                    .filter(|s| !s.is_empty())
+                    .filter_map(|s| s.parse::<f64>().ok())
+                    .collect();
+                let pts: Vec<Point2> = nums
+                    .chunks_exact(2)
+                    .map(|p| w.view.point(frame, p[0], p[1]))
+                    .collect();
+                if pts.len() >= 2 {
+                    w.entities.push(Entity::Polyline {
+                        points: pts,
+                        closed: local == "polygon",
+                        layer,
+                    });
+                } else {
+                    w.skipped += 1;
+                }
+            } else {
+                w.skipped += 1;
+            }
+        }
+        "path" => {
+            if let Some(d) = node.attribute("d") {
+                parse_svg_path(d, frame, &layer, w);
+            } else {
+                w.skipped += 1;
+            }
+        }
+        "defs" | "clipPath" | "mask" | "metadata" | "title" | "desc" | "style" => {}
+        _ => w.skipped += 1,
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+enum PathToken {
+    Cmd(char),
+    Num(f64),
+}
+
+fn tokenize_svg_path(d: &str) -> Vec<PathToken> {
+    let bytes = d.as_bytes();
+    let mut tokens = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        let ch = bytes[i] as char;
+        if ch.is_ascii_alphabetic() {
+            tokens.push(PathToken::Cmd(ch));
+            i += 1;
+        } else if ch.is_ascii_digit() || matches!(ch, '.' | '+' | '-') {
+            let start = i;
+            while i < bytes.len() {
+                let c = bytes[i] as char;
+                if c.is_ascii_digit() || matches!(c, '.' | '+' | '-' | 'e' | 'E') {
+                    i += 1;
+                } else {
+                    break;
+                }
+            }
+            if let Ok(v) = d[start..i].parse::<f64>() {
+                tokens.push(PathToken::Num(v));
+            } else {
+                i = start + 1;
+            }
+        } else {
+            i += 1;
+        }
+    }
+    tokens
+}
+
+fn path_flush(subpath: &mut Vec<Point2>, closed: bool, layer: &str, entities: &mut Vec<Entity>) {
+    if subpath.len() >= 2 {
+        if subpath.len() == 2 && !closed {
+            entities.push(Entity::line(subpath[0], subpath[1], layer));
+        } else {
+            entities.push(Entity::Polyline {
+                points: std::mem::take(subpath),
+                closed,
+                layer: layer.to_string(),
+            });
+        }
+    }
+    subpath.clear();
+}
+
+fn path_push(
+    view: SvgView,
+    frame: SvgFrame,
+    x: f64,
+    y: f64,
+    pos: &mut (f64, f64),
+    subpath: &mut Vec<Point2>,
+) {
+    *pos = (x, y);
+    subpath.push(view.point(frame, x, y));
+}
+
+fn flatten_cubic(
+    p0: (f64, f64),
+    p1: (f64, f64),
+    p2: (f64, f64),
+    p3: (f64, f64),
+    view: SvgView,
+    frame: SvgFrame,
+    steps: usize,
+    subpath: &mut Vec<Point2>,
+) {
+    for i in 1..=steps {
+        let t = i as f64 / steps as f64;
+        let u = 1.0 - t;
+        let x = u * u * u * p0.0 + 3.0 * u * u * t * p1.0 + 3.0 * u * t * t * p2.0 + t * t * t * p3.0;
+        let y = u * u * u * p0.1 + 3.0 * u * u * t * p1.1 + 3.0 * u * t * t * p2.1 + t * t * t * p3.1;
+        subpath.push(view.point(frame, x, y));
+    }
+}
+
+fn flatten_quad(
+    p0: (f64, f64),
+    p1: (f64, f64),
+    p2: (f64, f64),
+    view: SvgView,
+    frame: SvgFrame,
+    steps: usize,
+    subpath: &mut Vec<Point2>,
+) {
+    for i in 1..=steps {
+        let t = i as f64 / steps as f64;
+        let u = 1.0 - t;
+        let x = u * u * p0.0 + 2.0 * u * t * p1.0 + t * t * p2.0;
+        let y = u * u * p0.1 + 2.0 * u * t * p1.1 + t * t * p2.1;
+        subpath.push(view.point(frame, x, y));
+    }
+}
+
+/// Parse an SVG `d` path attribute into CAD line/polyline entities.
+fn parse_svg_path(d: &str, frame: SvgFrame, layer: &str, w: &mut SvgWalker) {
+    let tokens = tokenize_svg_path(d);
+    let view = w.view;
+    let mut idx = 0usize;
+    let mut cmd: Option<char> = None;
+    let mut pos = (0.0_f64, 0.0_f64);
+    let mut start = (0.0_f64, 0.0_f64);
+    let mut last_ctrl: Option<(f64, f64)> = None;
+    let mut subpath: Vec<Point2> = Vec::new();
+
+    while idx < tokens.len() {
+        if let PathToken::Cmd(c) = tokens[idx] {
+            idx += 1;
+            if matches!(c, 'Z' | 'z') {
+                path_flush(&mut subpath, true, layer, &mut w.entities);
+                pos = start;
+                cmd = None;
+                last_ctrl = None;
+                continue;
+            }
+            cmd = Some(c);
+            if matches!(c, 'M' | 'm') {
+                path_flush(&mut subpath, false, layer, &mut w.entities);
+                last_ctrl = None;
+            }
+        }
+        let Some(c) = cmd else {
+            idx += 1;
+            continue;
+        };
+        if !matches!(
+            c.to_ascii_uppercase(),
+            'M' | 'L' | 'H' | 'V' | 'C' | 'S' | 'Q' | 'T' | 'A'
+        ) {
+            w.skipped += 1;
+            cmd = None;
+            idx += 1;
+            continue;
+        }
+        let take = |n: usize, idx: &mut usize| -> Option<Vec<f64>> {
+            if *idx + n > tokens.len() {
+                return None;
+            }
+            let mut vals = Vec::with_capacity(n);
+            for t in &tokens[*idx..*idx + n] {
+                match *t {
+                    PathToken::Num(v) => vals.push(v),
+                    PathToken::Cmd(_) => return None,
+                }
+            }
+            *idx += n;
+            Some(vals)
+        };
+        let rel = c.is_ascii_lowercase();
+        let base = if rel { pos } else { (0.0, 0.0) };
+        let up = c.to_ascii_uppercase();
+        let n = match up {
+            'M' | 'L' | 'T' => 2,
+            'H' | 'V' => 1,
+            'Q' | 'S' => 4,
+            'C' => 6,
+            'A' => 7,
+            _ => 0,
+        };
+        let Some(v) = take(n, &mut idx) else {
+            cmd = None;
+            continue;
+        };
+        match up {
+            'M' | 'L' => {
+                let x = v[0] + base.0;
+                let y = v[1] + base.1;
+                if up == 'M' {
+                    start = (x, y);
+                    cmd = Some(if rel { 'l' } else { 'L' });
+                }
+                path_push(view, frame, x, y, &mut pos, &mut subpath);
+                last_ctrl = None;
+            }
+            'H' => {
+                path_push(view, frame, v[0] + base.0, pos.1, &mut pos, &mut subpath);
+                last_ctrl = None;
+            }
+            'V' => {
+                path_push(view, frame, pos.0, v[0] + base.1, &mut pos, &mut subpath);
+                last_ctrl = None;
+            }
+            'C' | 'S' => {
+                let (p1, p2, p3) = if up == 'C' {
+                    (
+                        (v[0] + base.0, v[1] + base.1),
+                        (v[2] + base.0, v[3] + base.1),
+                        (v[4] + base.0, v[5] + base.1),
+                    )
+                } else {
+                    let reflected = last_ctrl
+                        .map(|(cx, cy)| (2.0 * pos.0 - cx, 2.0 * pos.1 - cy))
+                        .unwrap_or(pos);
+                    (
+                        reflected,
+                        (v[0] + base.0, v[1] + base.1),
+                        (v[2] + base.0, v[3] + base.1),
+                    )
+                };
+                flatten_cubic(pos, p1, p2, p3, view, frame, 12, &mut subpath);
+                pos = p3;
+                last_ctrl = Some(p2);
+                w.flattened_curves += 1;
+            }
+            'Q' | 'T' => {
+                let q = if up == 'Q' {
+                    (v[0] + base.0, v[1] + base.1)
+                } else {
+                    last_ctrl
+                        .map(|(cx, cy)| (2.0 * pos.0 - cx, 2.0 * pos.1 - cy))
+                        .unwrap_or(pos)
+                };
+                let p = if up == 'Q' {
+                    (v[2] + base.0, v[3] + base.1)
+                } else {
+                    (v[0] + base.0, v[1] + base.1)
+                };
+                flatten_quad(pos, q, p, view, frame, 10, &mut subpath);
+                pos = p;
+                last_ctrl = Some(q);
+                w.flattened_curves += 1;
+            }
+            'A' => {
+                w.skipped += 1;
+                last_ctrl = None;
+            }
+            _ => {}
+        }
+    }
+    path_flush(&mut subpath, false, layer, &mut w.entities);
+}
+
+/// Parse an SVG vector document into millimetre CAD entities and parsing fidelity notes.
+pub fn parse_svg(text: &str) -> Result<(Vec<Entity>, Vec<String>), CadEngineError> {
+    let doc = Document::parse(text)
+        .map_err(|e| CadEngineError::Decode(format!("SVG XML 解析失败: {e}")))?;
+    let root = doc.root_element();
+    if root.tag_name().name() != "svg" {
+        return Err(CadEngineError::Decode(format!(
+            "SVG 根元素应为 <svg>，实际为 <{}>",
+            root.tag_name().name()
+        )));
+    }
+    let mut notes = Vec::new();
+    let view = svg_view(root, &mut notes)?;
+    let mut walker = SvgWalker {
+        view,
+        entities: Vec::new(),
+        notes,
+        skipped: 0,
+        bg_rects: 0,
+        flattened_curves: 0,
+        unsupported_transform: false,
+    };
+    walk_svg_node(root, SvgFrame::default(), &mut walker);
+    if walker.entities.is_empty() {
+        return Err(CadEngineError::Decode(
+            "SVG 中未解析到受支持的矢量图元（支持 line/circle/rect/path/polyline/polygon）".into(),
+        ));
+    }
+    if walker.skipped > 0 {
+        walker.notes.push(format!(
+            "跳过 {} 个暂不支持的 SVG 元素或路径指令（如 text/image/use/arc）",
+            walker.skipped
+        ));
+    }
+    if walker.bg_rects > 0 {
+        walker
+            .notes
+            .push(format!("跳过 {} 个纸张背景矩形", walker.bg_rects));
+    }
+    if walker.flattened_curves > 0 {
+        walker.notes.push(format!(
+            "将 {} 段二次/三次贝塞尔曲线离散为折线",
+            walker.flattened_curves
+        ));
+    }
+    if walker.unsupported_transform {
+        walker
+            .notes
+            .push("忽略部分 SVG transform 指令（仅支持 translate/scale）".into());
+    }
+    Ok((walker.entities, walker.notes))
+}
+
+/// Extract concise diagnostic dimension/tolerance/fit clues from DXF `TEXT`/`MTEXT` values.
+///
+/// Returned strings are notes for human review only; they never create or modify geometry.
+pub fn extract_dxf_text_clues(source: &str) -> Vec<String> {
+    let lines: Vec<&str> = source.lines().collect();
+    let mut pairs: Vec<(i32, String)> = Vec::with_capacity(lines.len() / 2);
+    let mut i = 0;
+    while i + 1 < lines.len() {
+        let code = lines[i].trim().parse::<i32>().unwrap_or(-1);
+        pairs.push((code, lines[i + 1].trim_end_matches('\r').to_string()));
+        i += 2;
+    }
+    let mut in_entities = false;
+    let mut idx = 0;
+    let mut clues = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+
+    let re_dia = Regex::new(r"(?:%%c|Ø|⌀|Φ|φ)\s*(\d+(?:\.\d+)?)").expect("valid regex");
+    let re_rad = Regex::new(r"(?:^|[^A-Za-z0-9])R\s*(\d+(?:\.\d+)?)").expect("valid regex");
+    let re_tol_sym = Regex::new(r"(?:±|%%p)\s*(\d+(?:\.\d+)?)").expect("valid regex");
+    let re_tol_uni = Regex::new(r"([+-]\d+(?:\.\d+)?)\s*/\s*([+-]\d+(?:\.\d+)?)").expect("valid regex");
+    let re_fit = Regex::new(r"(?:^|[^A-Za-z0-9])([A-Za-z]\d{1,2}\s*/\s*[A-Za-z]\d{1,2})(?:[^A-Za-z0-9]|$)")
+        .expect("valid regex");
+    let re_num = Regex::new(r"(?:^|[^0-9.+-])(\d+(?:\.\d+)?)(?:[^0-9.]|$)").expect("valid regex");
+
+    while idx < pairs.len() {
+        let (code, val) = &pairs[idx];
+        if *code == 0 && val == "SECTION" {
+            if let Some((2, name)) = pairs.get(idx + 1) {
+                in_entities = name == "ENTITIES";
+            }
+            idx += 2;
+            continue;
+        }
+        if *code == 0 && val == "ENDSEC" {
+            in_entities = false;
+            idx += 1;
+            continue;
+        }
+        if !in_entities || *code != 0 || !matches!(val.as_str(), "TEXT" | "MTEXT") {
+            idx += 1;
+            continue;
+        }
+        idx += 1;
+        let start = idx;
+        while idx < pairs.len() && pairs[idx].0 != 0 {
+            idx += 1;
+        }
+        let mut raw = String::new();
+        for (gc, v) in &pairs[start..idx] {
+            if *gc == 3 || *gc == 1 {
+                raw.push_str(v);
+            }
+        }
+        let decoded = decode_dxf_text_escapes(&raw);
+        let snippet: String = decoded.chars().take(48).collect();
+        let mut found: Vec<String> = Vec::new();
+        for caps in re_dia.captures_iter(&decoded) {
+            found.push(format!("直径 Ø{}", &caps[1]));
+        }
+        for caps in re_rad.captures_iter(&decoded) {
+            found.push(format!("半径 R{}", &caps[1]));
+        }
+        for caps in re_tol_sym.captures_iter(&decoded) {
+            found.push(format!("对称公差 ±{}", &caps[1]));
+        }
+        for caps in re_tol_uni.captures_iter(&decoded) {
+            found.push(format!("单向公差 {}/{}", &caps[1], &caps[2]));
+        }
+        for caps in re_fit.captures_iter(&decoded) {
+            found.push(format!("配合 {}", caps[1].trim()));
+        }
+        for caps in re_num.captures_iter(&decoded) {
+            if let Ok(v) = caps[1].parse::<f64>() {
+                if v >= 1.0 && v <= 10_000.0 {
+                    found.push(format!("尺寸 {}", &caps[1]));
+                }
+            }
+        }
+        for clue in found {
+            if clues.len() >= MAX_DXF_TEXT_CLUES {
+                return clues;
+            }
+            let entry = format!("DXF 文本线索：{clue}（来自 \"{snippet}\"）");
+            if seen.insert(entry.clone()) {
+                clues.push(entry);
+            }
+        }
+    }
+    clues
+}
+
+fn decode_dxf_text_escapes(raw: &str) -> String {
+    let normalized = raw
+        .replace("%%p", "±")
+        .replace("%%P", "±")
+        .replace("%%c", "Ø")
+        .replace("%%C", "Ø")
+        .replace("%%d", "°")
+        .replace("%%D", "°");
+    let re = Regex::new(r"\\U\+([0-9A-Fa-f]{4})").expect("valid regex");
+    let mut out = String::with_capacity(normalized.len());
+    let mut last = 0;
+    for caps in re.captures_iter(&normalized) {
+        let m = caps.get(0).expect("capture 0");
+        out.push_str(&normalized[last..m.start()]);
+        if let Ok(code) = u32::from_str_radix(&caps[1], 16) {
+            if let Some(ch) = char::from_u32(code) {
+                out.push(ch);
+            }
+        }
+        last = m.end();
+    }
+    out.push_str(&normalized[last..]);
+    out
 }
 
 /// Extract vector geometry from Flate-compressed or raw PDF page content streams.
