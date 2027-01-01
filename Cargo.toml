@@ -193,6 +193,9 @@ members = [
     "crates/domain-cad",
     "crates/cad-engine",
     "crates/aad-studio",
+    # AAD v0.2 parallel lane scaffolds (WBS-AAD-V02.md).
+    "crates/cad-dimension",
+    "crates/cad-adapters",
 ]
 exclude = ["target", "crates/platform-messaging-proto", "crates/sqlx-sqlite-stub"]
 

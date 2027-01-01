@@ -1,0 +1,21 @@
+[package]
+publish = false
+name = "cad-dimension"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "AAD GB/T engineering dimension, tolerance and annotation engine"
+
+[lints]
+workspace = true
+
+[dependencies]
+domain-cad = { path = "../domain-cad" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
